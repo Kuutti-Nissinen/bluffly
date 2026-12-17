@@ -1,11 +1,9 @@
 # Bluffly
 
-<p align="left">
-  <img src="https://jsdelivr.net" width="45" height="45" alt="React" />
-  <img src="https://jsdelivr.net" width="45" height="45" alt="TypeScript" />
-  <img src="https://jsdelivr.net" width="45" height="45" alt="Vite" />
-  <img src="https://jsdelivr.net" width="45" height="45" alt="CSS3" />
-</p>
+![React](https://shields.io)
+![TypeScript](https://shields.io)
+![Vite](https://shields.io)
+![CSS3](https://shields.io)
 
 A browser-based social deduction party game designed to be played together using a single device. Every participant receives the same secret word, except for one person—the **impostor**—who tries to blend in without knowing what the word is.
 
