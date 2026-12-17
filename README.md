@@ -1,28 +1,63 @@
 # Bluffly
 
-**Bluffly** is a free, browser-based social deduction party game played on a single shared phone. Everyone gets the same secret word except one player — the **impostor** — who must bluff their way through the round.
+A browser-based social deduction party game designed to be played together using a single device. Every participant receives the same secret word, except for one person—the **impostor**—who tries to blend in without knowing what the word is.
 
-🌐 **Play now:** [https://bluffly.live/](https://bluffly.live/)
+🌐 **Play online:** https://bluffly.live
 
 ## 🎮 How to Play
 
-1. **Reveal roles:** Pass the phone around so each player privately sees either the secret word or the impostor role.
-2. **Give clues:** Take turns saying one word related to the secret word out loud. The impostor tries to blend in without knowing the word.
-3. **Vote:** Once everyone has spoken, simultaneously point at the person you suspect is the impostor.
-4. **Reveal:** See whether the group caught the impostor!
+1. **Assign roles:** Hand the device around so each player can privately view either the secret word or the impostor status.
+2. **Give hints:** Go around the group and say a single word connected to the secret term. The impostor must bluff and guess the context from others' clues.
+3. **Cast votes:** After everyone has given a clue, point at the player you suspect is bluffing on the count of three.
+4. **Check results:** Uncover the roles to see if the group successfully identified the impostor!
 
-## ✨ Highlights
+## ✨ Key Features
 
-- **Zero friction:** Free, no downloads, no accounts, and plays directly in your browser.
-- **Pass-and-play:** Designed specifically for groups sharing a single phone.
-- **Tech stack:** React, TypeScript, Vite, and CSS.
+- **Instant access:** Completely free to play right in your web browser without downloads or sign-ups.
+- **Single-device multiplayer:** Built specifically for in-person gatherings sharing one phone.
+- **Built with:** React, TypeScript, Vite, and standard CSS.
 
-## 💻 Running Locally
+## 💻 Local Setup
 
-Requires **Node.js** and **npm**.
+Make sure you have **Node.js** and **npm** installed on your machine.
 
 ```bash
-git clone [https://github.com/Kuutti-Nissinen/bluffly.git](https://github.com/Kuutti-Nissinen/bluffly.git)
+git clone https://github.com
 cd bluffly
 npm install
 npm run dev
+```
+
+To generate a production bundle, run:
+
+```bash
+npm run build
+```
+
+## 📂 Repository Overview
+
+```text
+bluffly/
+├── .github/
+├── src/
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── style.css
+├── index.html
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+└── LICENSE
+```
+
+## 📄 License
+
+Distributed under the [MIT License](./LICENSE).
+
+## 👤 Author
+
+Developed by **[Kuutti Nissinen](https://github.com)**
+
+---
+
+*Built for fun, good company, and a touch of deception. 🕵️*
