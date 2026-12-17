@@ -66,7 +66,7 @@ Distributed under the [MIT License](./LICENSE).
 
 ## 👤 Author
 
-Developed by **[Kuutti Nissinen](https://github.com)**
+Developed by **[Kuutti Nissinen](https://github.com/kuutti-nissinen)**
 
 ---
 
