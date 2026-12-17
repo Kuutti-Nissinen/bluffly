@@ -175,3 +175,78 @@
 .clue-player strong {
   font-size: 13px;
 }
+
+
+.vote-card,
+.result-card {
+  max-width: 460px;
+}
+
+.countdown {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin: 35px 0 15px;
+}
+
+.countdown span {
+  display: grid;
+  place-items: center;
+  width: 65px;
+  height: 65px;
+  border: 1px solid #68469b;
+  border-radius: 17px;
+  background: #281c38;
+  color: #c4b5fd;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.point-text {
+  margin: 15px 0 25px;
+  color: #b69aff;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 43px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-shadow: 0 0 25px #a78bfa88;
+}
+
+.secondary-button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid #59416f;
+  border-radius: 13px;
+  background: #21182e;
+  color: #d7c8f4;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.secondary-button:hover {
+  background: #35234d;
+}
+
+.revealed-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #82414e;
+  border-radius: 12px;
+  background: #29151e;
+}
+
+.revealed-player strong {
+  flex: 1;
+  color: white;
+}
+
+.impostor-tag {
+  color: #ff8291;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
