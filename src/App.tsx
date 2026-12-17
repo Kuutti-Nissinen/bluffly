@@ -1,122 +1,120 @@
 
 import { useState } from 'react'
 
-type Screen = 'home' | 'settings' | 'roles' | 'clues'
+type Screen = 'home' | 'settings' | 'roles' | 'clues' | 'vote' | 'result'
 
-type PlayerRole = {
+type Player = {
   name: string
   impostor: boolean
 }
 
-const wordLists: Record<string, string[]> = {
+const WORDS: Record<string, string[]> = {
   Everything: [
-    'Airplane', 'Pizza', 'Elephant', 'Hollywood',
-    'Volcano', 'Guitar', 'Astronaut', 'Chocolate',
-    'Football', 'Waterfall', 'Penguin', 'Rollercoaster',
-    'Dinosaur', 'Rainbow', 'Submarine', 'Popcorn'
+    'Airplane', 'Pizza', 'Elephant', 'Hollywood', 'Volcano',
+    'Guitar', 'Astronaut', 'Chocolate', 'Football', 'Waterfall',
+    'Penguin', 'Rollercoaster', 'Dinosaur', 'Rainbow',
+    'Submarine', 'Popcorn', 'Castle', 'Spaceship'
   ],
   Animals: [
-    'Elephant', 'Penguin', 'Dolphin', 'Lion',
-    'Giraffe', 'Crocodile', 'Butterfly', 'Kangaroo'
+    'Elephant', 'Penguin', 'Dolphin', 'Lion', 'Giraffe',
+    'Crocodile', 'Butterfly', 'Kangaroo', 'Tiger', 'Octopus'
   ],
   'Food & Drinks': [
-    'Pizza', 'Chocolate', 'Hamburger', 'Sushi',
-    'Popcorn', 'Pancake', 'Ice Cream', 'Lemonade'
+    'Pizza', 'Chocolate', 'Hamburger', 'Sushi', 'Popcorn',
+    'Pancake', 'Ice Cream', 'Lemonade', 'Taco', 'Pasta'
   ],
   Places: [
-    'Hollywood', 'Paris', 'Airport', 'Hospital',
-    'Beach', 'Museum', 'School', 'Amusement Park'
+    'Hollywood', 'Paris', 'Airport', 'Hospital', 'Beach',
+    'Museum', 'School', 'Amusement Park', 'Restaurant'
   ],
   Objects: [
-    'Guitar', 'Umbrella', 'Backpack', 'Camera',
-    'Bicycle', 'Microwave', 'Toothbrush', 'Telephone'
+    'Guitar', 'Umbrella', 'Backpack', 'Camera', 'Bicycle',
+    'Microwave', 'Toothbrush', 'Telephone', 'Laptop'
   ],
   'Movies & TV': [
     'Titanic', 'Batman', 'Star Wars', 'Harry Potter',
-    'Jurassic Park', 'The Simpsons'
+    'Jurassic Park', 'The Simpsons', 'Spider-Man'
   ],
   Sports: [
     'Football', 'Basketball', 'Tennis', 'Swimming',
-    'Ice Hockey', 'Golf'
-  ],
+    'Ice Hockey', 'Golf', 'Volleyball', 'Boxing'
+  ]
 }
 
 export default function App() {
-  const [players, setPlayers] = useState(5)
   const [screen, setScreen] = useState<Screen>('home')
+  const [players, setPlayers] = useState(5)
   const [names, setNames] = useState(
     Array.from({ length: 10 }, (_, i) => `Player ${i + 1}`)
   )
   const [impostors, setImpostors] = useState(1)
   const [category, setCategory] = useState('Everything')
-  const [roles, setRoles] = useState<PlayerRole[]>([])
+  const [roles, setRoles] = useState<Player[]>([])
   const [secretWord, setSecretWord] = useState('')
   const [roleIndex, setRoleIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
+  const [gameOutcome, setGameOutcome] = useState<'caught' | 'escaped' | null>(null)
 
-  const changePlayers = (amount: number) => {
+  const currentPlayer = roles[roleIndex]
+  const impostorPlayers = roles.filter(player => player.impostor)
+
+  function updatePlayers(amount: number) {
     const next = Math.max(3, Math.min(10, amount))
     setPlayers(next)
-    setImpostors(Math.min(impostors, next - 1))
+    setImpostors(current => Math.min(current, next - 1))
   }
 
-  const startGame = () => {
+  function startGame() {
     const selectedNames = names.slice(0, players).map(
       (name, i) => name.trim() || `Player ${i + 1}`
     )
 
-    const selectedRoles: PlayerRole[] = selectedNames.map(
-      (name) => ({ name, impostor: false })
-    )
+    const shuffled = selectedNames
+      .map(name => ({ name, sort: Math.random() }))
+      .sort((a, b) => a.sort - b.sort)
 
-    const indexes = selectedRoles.map((_, i) => i)
+    const selectedRoles = shuffled.map((player, index) => ({
+      name: player.name,
+      impostor: index < impostors
+    }))
 
-    for (let i = indexes.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      ;[indexes[i], indexes[j]] = [indexes[j], indexes[i]]
-    }
-
-    indexes.slice(0, impostors).forEach((index) => {
-      selectedRoles[index].impostor = true
-    })
-
-    const availableWords = wordLists[category] || wordLists.Everything
-    const word = availableWords[
-      Math.floor(Math.random() * availableWords.length)
-    ]
+    const words = WORDS[category] || WORDS.Everything
+    const word = words[Math.floor(Math.random() * words.length)]
 
     setRoles(selectedRoles)
     setSecretWord(word)
     setRoleIndex(0)
     setRevealed(false)
+    setGameOutcome(null)
     setScreen('roles')
   }
 
-  const hideAndPass = () => {
+  function nextPlayer() {
     if (roleIndex + 1 < roles.length) {
       setRoleIndex(roleIndex + 1)
       setRevealed(false)
     } else {
-      setRevealed(false)
       setScreen('clues')
     }
   }
 
-  const currentRole = roles[roleIndex]
+  function playAgain() {
+    startGame()
+  }
 
   return (
     <main className="app">
       <nav className="navbar">
-        <div className="logo" onClick={() => setScreen('home')}>
+        <button className="logo" onClick={() => setScreen('home')}>
           BLUFFLY<span>.</span>
-        </div>
+        </button>
         <div className="nav-tag">THE PARTY GAME</div>
       </nav>
 
       {screen === 'home' && (
         <section className="hero">
           <div className="eyebrow">
-            <span className="dot"></span>
+            <span className="dot" />
             THE ULTIMATE SOCIAL DEDUCTION GAME
           </div>
 
@@ -132,17 +130,17 @@ export default function App() {
           </p>
 
           <div className="game-card">
-            <div className="card-label">START A NEW GAME</div>
+            <div className="card-label">THE PARTY GAME</div>
             <h2>Gather your crew.</h2>
             <p>How many players are joining?</p>
 
             <div className="player-counter">
-              <button onClick={() => changePlayers(players - 1)}>−</button>
+              <button onClick={() => updatePlayers(players - 1)}>−</button>
               <div className="player-number">
                 <strong>{players}</strong>
                 <span>PLAYERS</span>
               </div>
-              <button onClick={() => changePlayers(players + 1)}>+</button>
+              <button onClick={() => updatePlayers(players + 1)}>+</button>
             </div>
 
             <button className="play-button" onClick={() => setScreen('settings')}>
@@ -154,9 +152,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="bottom-note">
-            MADE FOR FRIENDS. BUILT FOR CHAOS.
-          </div>
+          <div className="bottom-note">MADE FOR FRIENDS. BUILT FOR CHAOS.</div>
         </section>
       )}
 
@@ -167,8 +163,7 @@ export default function App() {
           </button>
 
           <div className="eyebrow">
-            <span className="dot"></span>
-            GAME SETUP
+            <span className="dot" /> GAME SETUP
           </div>
 
           <h1>BUILD YOUR <span>GAME.</span></h1>
@@ -177,12 +172,12 @@ export default function App() {
             <h2>Players</h2>
 
             <div className="player-counter">
-              <button onClick={() => changePlayers(players - 1)}>−</button>
+              <button onClick={() => updatePlayers(players - 1)}>−</button>
               <div className="player-number">
                 <strong>{players}</strong>
                 <span>PLAYERS</span>
               </div>
-              <button onClick={() => changePlayers(players + 1)}>+</button>
+              <button onClick={() => updatePlayers(players + 1)}>+</button>
             </div>
 
             <div className="setting-group">
@@ -192,9 +187,9 @@ export default function App() {
                   key={index}
                   value={name}
                   maxLength={18}
-                  onChange={(e) => {
+                  onChange={event => {
                     const updated = [...names]
-                    updated[index] = e.target.value
+                    updated[index] = event.target.value
                     setNames(updated)
                   }}
                   placeholder={`Player ${index + 1}`}
@@ -206,26 +201,21 @@ export default function App() {
               <label>NUMBER OF IMPOSTORS</label>
               <select
                 value={impostors}
-                onChange={(e) => setImpostors(Number(e.target.value))}
+                onChange={event => setImpostors(Number(event.target.value))}
               >
-                {Array.from(
-                  { length: Math.min(3, players - 1) },
-                  (_, i) => i + 1
-                ).map((n) => (
-                  <option key={n} value={n}>
-                    {n} impostor{n > 1 ? 's' : ''}
-                  </option>
-                ))}
+                {Array.from({ length: Math.min(3, players - 1) }, (_, i) => i + 1)
+                  .map(number => (
+                    <option key={number} value={number}>
+                      {number} impostor{number > 1 ? 's' : ''}
+                    </option>
+                  ))}
               </select>
             </div>
 
             <div className="setting-group">
               <label>WORD CATEGORY</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                {Object.keys(wordLists).map((item) => (
+              <select value={category} onChange={event => setCategory(event.target.value)}>
+                {Object.keys(WORDS).map(item => (
                   <option key={item}>{item}</option>
                 ))}
               </select>
@@ -238,18 +228,13 @@ export default function App() {
         </section>
       )}
 
-      {screen === 'roles' && currentRole && (
+      {screen === 'roles' && currentPlayer && (
         <section className="settings-section">
           <div className="eyebrow">
-            <span className="dot"></span>
-            SECRET ROLE DISTRIBUTION
+            <span className="dot" /> SECRET ROLE DISTRIBUTION
           </div>
 
-          <h1>
-            PASS THE
-            <br />
-            <span>PHONE.</span>
-          </h1>
+          <h1>PASS THE <span>PHONE.</span></h1>
 
           <div className="game-card role-card">
             <div className="card-label">
@@ -257,26 +242,18 @@ export default function App() {
             </div>
 
             <div className="role-progress">
-              {roles.map((_, i) => (
-                <span
-                  key={i}
-                  className={i <= roleIndex ? 'progress-active' : ''}
-                />
+              {roles.map((_, index) => (
+                <span key={index} className={index <= roleIndex ? 'progress-active' : ''} />
               ))}
             </div>
 
             {!revealed ? (
               <>
                 <h2>Pass the phone to</h2>
-                <div className="player-name-display">
-                  {currentRole.name}
-                </div>
+                <div className="player-name-display">{currentPlayer.name}</div>
                 <p>Make sure nobody else can see the screen.</p>
 
-                <button
-                  className="play-button"
-                  onClick={() => setRevealed(true)}
-                >
+                <button className="play-button" onClick={() => setRevealed(true)}>
                   I'M READY — REVEAL MY ROLE
                 </button>
               </>
@@ -284,7 +261,7 @@ export default function App() {
               <>
                 <h2>Your secret role</h2>
 
-                {currentRole.impostor ? (
+                {currentPlayer.impostor ? (
                   <div className="secret-reveal impostor-reveal">
                     <div className="role-icon">🕵️</div>
                     <div className="role-title">YOU ARE THE IMPOSTOR</div>
@@ -302,42 +279,27 @@ export default function App() {
                   </div>
                 )}
 
-                <button className="play-button" onClick={hideAndPass}>
-                  HIDE & PASS PHONE →
+                <button className="play-button" onClick={nextPlayer}>
+                  {roleIndex + 1 === roles.length ? 'START CLUE ROUND →' : 'HIDE & PASS PHONE →'}
                 </button>
               </>
             )}
 
-            <div className="card-footer">
-              KEEP YOUR ROLE SECRET
-            </div>
+            <div className="card-footer">KEEP YOUR ROLE SECRET</div>
           </div>
         </section>
       )}
 
       {screen === 'clues' && (
         <section className="settings-section">
-          <div className="eyebrow">
-            <span className="dot"></span>
-            ROUND 1
-          </div>
-
-          <h1>
-            TIME FOR
-            <br />
-            <span>CLUES.</span>
-          </h1>
+          <div className="eyebrow"><span className="dot" /> ROUND 1</div>
+          <h1>TIME FOR <span>CLUES.</span></h1>
 
           <div className="game-card">
             <div className="role-icon">💬</div>
             <h2>Everyone takes a turn.</h2>
-            <p>
-              Go around the circle. Each player says exactly one
-              word that relates to the secret word.
-            </p>
-            <p className="role-hint">
-              Don't make it too obvious. Don't make it too vague.
-            </p>
+            <p>Go around the circle. Each player says exactly one word related to the secret word.</p>
+            <p className="role-hint">Don't make it too obvious. Don't make it too vague.</p>
 
             <div className="clue-player-list">
               {roles.map((player, index) => (
@@ -348,11 +310,91 @@ export default function App() {
               ))}
             </div>
 
-            <button
-              className="play-button"
-              onClick={() => alert('Next: simultaneous pointing!')}
-            >
+            <button className="play-button" onClick={() => setScreen('vote')}>
               EVERYONE GAVE A CLUE →
+            </button>
+          </div>
+        </section>
+      )}
+
+      {screen === 'vote' && (
+        <section className="settings-section">
+          <div className="eyebrow"><span className="dot" /> THE FINAL VOTE</div>
+          <h1>WHO IS <span>THE IMPOSTOR?</span></h1>
+
+          <div className="game-card vote-card">
+            <div className="role-icon">👀</div>
+            <div className="card-label">EVERYONE READY?</div>
+            <h2>Point at the suspect!</h2>
+
+            <div className="countdown">
+              <span>3</span>
+              <span>2</span>
+              <span>1</span>
+            </div>
+
+            <div className="point-text">POINT!</div>
+
+            <p>Everyone points at the person they think is the impostor. No phones. No hesitation.</p>
+
+            <div className="setting-group">
+              <label>WHAT WAS THE RESULT?</label>
+              <button className="play-button" onClick={() => {
+                setGameOutcome('caught')
+                setScreen('result')
+              }}>
+                WE CAUGHT THE IMPOSTOR ✓
+              </button>
+              <button className="secondary-button" onClick={() => {
+                setGameOutcome('escaped')
+                setScreen('result')
+              }}>
+                THE IMPOSTOR ESCAPED →
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {screen === 'result' && (
+        <section className="settings-section">
+          <div className="eyebrow"><span className="dot" /> GAME OVER</div>
+          <h1>THE TRUTH <span>IS OUT.</span></h1>
+
+          <div className="game-card result-card">
+            <div className="role-icon">{gameOutcome === 'caught' ? '🎉' : '🕵️'}</div>
+            <div className="card-label">THE RESULT</div>
+
+            <h2>{gameOutcome === 'caught' ? 'The group wins!' : 'The impostor wins!'}</h2>
+
+            <p>
+              {gameOutcome === 'caught'
+                ? 'Great teamwork. You found the impostor!'
+                : 'The impostor fooled everyone. Better luck next time!'}
+            </p>
+
+            <div className="setting-group">
+              <label>THE IMPOSTOR{impostorPlayers.length > 1 ? 'S' : ''}</label>
+              {impostorPlayers.map((player, index) => (
+                <div className="revealed-player" key={index}>
+                  <span>🕵️</span>
+                  <strong>{player.name}</strong>
+                  <span className="impostor-tag">IMPOSTOR</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="setting-group">
+              <label>THE SECRET WORD</label>
+              <div className="secret-word">{secretWord}</div>
+            </div>
+
+            <button className="play-button" onClick={playAgain}>
+              PLAY AGAIN ↻
+            </button>
+
+            <button className="secondary-button" onClick={() => setScreen('home')}>
+              BACK TO HOME
             </button>
           </div>
         </section>
