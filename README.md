@@ -1,8 +1,17 @@
 # Bluffly
 
+![React](https://shields.io)
+![TypeScript](https://shields.io)
+![Vite](https://shields.io)
+![CSS3](https://shields.io)
+
 A browser-based social deduction party game designed to be played together using a single device. Every participant receives the same secret word, except for one person—the **impostor**—who tries to blend in without knowing what the word is.
 
-🌐 **Play online:** https://bluffly.live
+🌐 **Play online:** [bluffly.live](https://bluffly.live)
+
+<!-- Lisää ruutukaappaus tai GIF-animaatio kun se on valmis:
+![Bluffly Gameplay](./assets/gameplay.gif)
+-->
 
 ## 🎮 How to Play
 
@@ -15,7 +24,8 @@ A browser-based social deduction party game designed to be played together using
 
 - **Instant access:** Completely free to play right in your web browser without downloads or sign-ups.
 - **Single-device multiplayer:** Built specifically for in-person gatherings sharing one phone.
-- **Built with:** React, TypeScript, Vite, and standard CSS.
+- **Group size:** Ideal for **3–10+ players** (adjusts easily to small and large parties).
+- **Languages:** Includes word lists in **English** and **Finnish**.
 
 ## 💻 Local Setup
 
