@@ -1,4 +1,5 @@
 export type Language = 'fi' | 'en'
+
 export type Category =
   | 'all'
   | 'animals'
@@ -11,7 +12,9 @@ export type Category =
   | 'entertainment'
   | 'travel'
   | 'science'
+
 export type Difficulty = 'easy' | 'medium' | 'hard'
+
 export type GameMode =
   | 'classic'
   | 'double'
@@ -40,130 +43,451 @@ export interface Vote {
   targetId: string
 }
 
-export const WORDS: Word[] = [
-  { id: 'cat', category: 'animals', difficulty: 'easy', fi: 'Kissa', en: 'Cat' },
-  { id: 'dog', category: 'animals', difficulty: 'easy', fi: 'Koira', en: 'Dog' },
-  { id: 'horse', category: 'animals', difficulty: 'easy', fi: 'Hevonen', en: 'Horse' },
-  { id: 'rabbit', category: 'animals', difficulty: 'easy', fi: 'Kani', en: 'Rabbit' },
-  { id: 'lion', category: 'animals', difficulty: 'easy', fi: 'Leijona', en: 'Lion' },
-  { id: 'elephant', category: 'animals', difficulty: 'easy', fi: 'Norsu', en: 'Elephant' },
-  { id: 'penguin', category: 'animals', difficulty: 'easy', fi: 'Pingviini', en: 'Penguin' },
-  { id: 'butterfly', category: 'animals', difficulty: 'easy', fi: 'Perhonen', en: 'Butterfly' },
-  { id: 'dolphin', category: 'animals', difficulty: 'easy', fi: 'Delfiini', en: 'Dolphin' },
-  { id: 'turtle', category: 'animals', difficulty: 'easy', fi: 'Kilpikonna', en: 'Turtle' },
-  { id: 'octopus', category: 'animals', difficulty: 'medium', fi: 'Mustekala', en: 'Octopus' },
-  { id: 'chameleon', category: 'animals', difficulty: 'medium', fi: 'Kameleontti', en: 'Chameleon' },
-  { id: 'flamingo', category: 'animals', difficulty: 'medium', fi: 'Flamingo', en: 'Flamingo' },
-  { id: 'hedgehog', category: 'animals', difficulty: 'medium', fi: 'Siili', en: 'Hedgehog' },
-  { id: 'crocodile', category: 'animals', difficulty: 'medium', fi: 'Krokotiili', en: 'Crocodile' },
-  { id: 'axolotl', category: 'animals', difficulty: 'hard', fi: 'Aksolotli', en: 'Axolotl' },
-  { id: 'narwhal', category: 'animals', difficulty: 'hard', fi: 'Narvali', en: 'Narwhal' },
-  { id: 'platypus', category: 'animals', difficulty: 'hard', fi: 'Vesinokkaeläin', en: 'Platypus' },
-
-  { id: 'pizza', category: 'food', difficulty: 'easy', fi: 'Pizza', en: 'Pizza' },
-  { id: 'chocolate', category: 'food', difficulty: 'easy', fi: 'Suklaa', en: 'Chocolate' },
-  { id: 'ice-cream', category: 'food', difficulty: 'easy', fi: 'Jäätelö', en: 'Ice cream' },
-  { id: 'apple', category: 'food', difficulty: 'easy', fi: 'Omena', en: 'Apple' },
-  { id: 'burger', category: 'food', difficulty: 'easy', fi: 'Hampurilainen', en: 'Hamburger' },
-  { id: 'pancake', category: 'food', difficulty: 'easy', fi: 'Pannukakku', en: 'Pancake' },
-  { id: 'popcorn', category: 'food', difficulty: 'easy', fi: 'Popcorn', en: 'Popcorn' },
-  { id: 'sushi', category: 'food', difficulty: 'medium', fi: 'Sushi', en: 'Sushi' },
-  { id: 'lasagna', category: 'food', difficulty: 'medium', fi: 'Lasagne', en: 'Lasagna' },
-  { id: 'croissant', category: 'food', difficulty: 'medium', fi: 'Croissant', en: 'Croissant' },
-  { id: 'smoothie', category: 'food', difficulty: 'medium', fi: 'Smoothie', en: 'Smoothie' },
-  { id: 'guacamole', category: 'food', difficulty: 'medium', fi: 'Guacamole', en: 'Guacamole' },
-  { id: 'saffron', category: 'food', difficulty: 'hard', fi: 'Sahrami', en: 'Saffron' },
-  { id: 'fondue', category: 'food', difficulty: 'hard', fi: 'Fondue', en: 'Fondue' },
-  { id: 'kimchi', category: 'food', difficulty: 'hard', fi: 'Kimchi', en: 'Kimchi' },
-  { id: 'sourdough', category: 'food', difficulty: 'hard', fi: 'Hapanjuurileipä', en: 'Sourdough bread' },
-
-  { id: 'beach', category: 'places', difficulty: 'easy', fi: 'Ranta', en: 'Beach' },
-  { id: 'school', category: 'places', difficulty: 'easy', fi: 'Koulu', en: 'School' },
-  { id: 'airport', category: 'places', difficulty: 'easy', fi: 'Lentokenttä', en: 'Airport' },
-  { id: 'hospital', category: 'places', difficulty: 'easy', fi: 'Sairaala', en: 'Hospital' },
-  { id: 'castle', category: 'places', difficulty: 'easy', fi: 'Linna', en: 'Castle' },
-  { id: 'library', category: 'places', difficulty: 'easy', fi: 'Kirjasto', en: 'Library' },
-  { id: 'museum', category: 'places', difficulty: 'medium', fi: 'Museo', en: 'Museum' },
-  { id: 'lighthouse', category: 'places', difficulty: 'medium', fi: 'Majakka', en: 'Lighthouse' },
-  { id: 'amusement-park', category: 'places', difficulty: 'medium', fi: 'Huvipuisto', en: 'Amusement park' },
-  { id: 'aquarium', category: 'places', difficulty: 'medium', fi: 'Akvaario', en: 'Aquarium' },
-  { id: 'observatory', category: 'places', difficulty: 'hard', fi: 'Tähtitorni', en: 'Observatory' },
-  { id: 'monastery', category: 'places', difficulty: 'hard', fi: 'Luostari', en: 'Monastery' },
-  { id: 'labyrinth', category: 'places', difficulty: 'hard', fi: 'Labyrintti', en: 'Labyrinth' },
-
-  { id: 'umbrella', category: 'objects', difficulty: 'easy', fi: 'Sateenvarjo', en: 'Umbrella' },
-  { id: 'guitar', category: 'objects', difficulty: 'easy', fi: 'Kitara', en: 'Guitar' },
-  { id: 'bicycle', category: 'objects', difficulty: 'easy', fi: 'Polkupyörä', en: 'Bicycle' },
-  { id: 'camera', category: 'objects', difficulty: 'easy', fi: 'Kamera', en: 'Camera' },
-  { id: 'toothbrush', category: 'objects', difficulty: 'easy', fi: 'Hammasharja', en: 'Toothbrush' },
-  { id: 'backpack', category: 'objects', difficulty: 'easy', fi: 'Reppu', en: 'Backpack' },
-  { id: 'submarine', category: 'objects', difficulty: 'medium', fi: 'Sukellusvene', en: 'Submarine' },
-  { id: 'telescope', category: 'objects', difficulty: 'medium', fi: 'Kaukoputki', en: 'Telescope' },
-  { id: 'roller-skates', category: 'objects', difficulty: 'medium', fi: 'Rullaluistimet', en: 'Roller skates' },
-  { id: 'microwave', category: 'objects', difficulty: 'medium', fi: 'Mikroaaltouuni', en: 'Microwave' },
-  { id: 'hourglass', category: 'objects', difficulty: 'hard', fi: 'Tiimalasi', en: 'Hourglass' },
-  { id: 'compass', category: 'objects', difficulty: 'hard', fi: 'Kompassi', en: 'Compass' },
-  { id: 'typewriter', category: 'objects', difficulty: 'hard', fi: 'Kirjoituskone', en: 'Typewriter' },
-
-  { id: 'rainbow', category: 'nature', difficulty: 'easy', fi: 'Sateenkaari', en: 'Rainbow' },
-  { id: 'waterfall', category: 'nature', difficulty: 'easy', fi: 'Vesiputous', en: 'Waterfall' },
-  { id: 'forest', category: 'nature', difficulty: 'easy', fi: 'Metsä', en: 'Forest' },
-  { id: 'volcano', category: 'nature', difficulty: 'medium', fi: 'Tulivuori', en: 'Volcano' },
-  { id: 'aurora', category: 'nature', difficulty: 'medium', fi: 'Revontulet', en: 'Northern lights' },
-  { id: 'reef', category: 'nature', difficulty: 'medium', fi: 'Koralliriutta', en: 'Coral reef' },
-  { id: 'glacier', category: 'nature', difficulty: 'hard', fi: 'Jäätikkö', en: 'Glacier' },
-  { id: 'geyser', category: 'nature', difficulty: 'hard', fi: 'Geysir', en: 'Geyser' },
-  { id: 'mangrove', category: 'nature', difficulty: 'hard', fi: 'Mangrovemetsä', en: 'Mangrove forest' },
-
-  { id: 'phone', category: 'technology', difficulty: 'easy', fi: 'Puhelin', en: 'Phone' },
-  { id: 'computer', category: 'technology', difficulty: 'easy', fi: 'Tietokone', en: 'Computer' },
-  { id: 'robot', category: 'technology', difficulty: 'medium', fi: 'Robotti', en: 'Robot' },
-  { id: 'drone', category: 'technology', difficulty: 'medium', fi: 'Lennokki', en: 'Drone' },
-  { id: 'satellite', category: 'technology', difficulty: 'hard', fi: 'Satelliitti', en: 'Satellite' },
-  { id: 'hologram', category: 'technology', difficulty: 'hard', fi: 'Hologrammi', en: 'Hologram' },
-
-  { id: 'football', category: 'sports', difficulty: 'easy', fi: 'Jalkapallo', en: 'Football' },
-  { id: 'basketball', category: 'sports', difficulty: 'easy', fi: 'Koripallo', en: 'Basketball' },
-  { id: 'tennis', category: 'sports', difficulty: 'easy', fi: 'Tennis', en: 'Tennis' },
-  { id: 'swimming', category: 'sports', difficulty: 'easy', fi: 'Uinti', en: 'Swimming' },
-  { id: 'volleyball', category: 'sports', difficulty: 'medium', fi: 'Lentopallo', en: 'Volleyball' },
-  { id: 'ice-hockey', category: 'sports', difficulty: 'medium', fi: 'Jääkiekko', en: 'Ice hockey' },
-  { id: 'surfing', category: 'sports', difficulty: 'medium', fi: 'Surffaus', en: 'Surfing' },
-  { id: 'badminton', category: 'sports', difficulty: 'medium', fi: 'Sulkapallo', en: 'Badminton' },
-  { id: 'fencing', category: 'sports', difficulty: 'hard', fi: 'Miekkailu', en: 'Fencing' },
-  { id: 'curling', category: 'sports', difficulty: 'hard', fi: 'Curling', en: 'Curling' },
-  { id: 'biathlon', category: 'sports', difficulty: 'hard', fi: 'Ampumahiihto', en: 'Biathlon' },
-
-  { id: 'toy-story', category: 'entertainment', difficulty: 'easy', fi: 'Toy Story', en: 'Toy Story' },
-  { id: 'batman', category: 'entertainment', difficulty: 'easy', fi: 'Batman', en: 'Batman' },
-  { id: 'shrek', category: 'entertainment', difficulty: 'easy', fi: 'Shrek', en: 'Shrek' },
-  { id: 'frozen', category: 'entertainment', difficulty: 'easy', fi: 'Frozen', en: 'Frozen' },
-  { id: 'jaws', category: 'entertainment', difficulty: 'medium', fi: 'Tappajahai', en: 'Jaws' },
-  { id: 'jurassic-park', category: 'entertainment', difficulty: 'medium', fi: 'Jurassic Park', en: 'Jurassic Park' },
-  { id: 'star-wars', category: 'entertainment', difficulty: 'medium', fi: 'Star Wars', en: 'Star Wars' },
-  { id: 'harry-potter', category: 'entertainment', difficulty: 'medium', fi: 'Harry Potter', en: 'Harry Potter' },
-  { id: 'inception', category: 'entertainment', difficulty: 'hard', fi: 'Inception', en: 'Inception' },
-  { id: 'metropolis', category: 'entertainment', difficulty: 'hard', fi: 'Metropolis', en: 'Metropolis' },
-  { id: 'piano', category: 'entertainment', difficulty: 'easy', fi: 'Piano', en: 'Piano' },
-  { id: 'drum', category: 'entertainment', difficulty: 'easy', fi: 'Rumpu', en: 'Drum' },
-  { id: 'saxophone', category: 'entertainment', difficulty: 'medium', fi: 'Saksofoni', en: 'Saxophone' },
-  { id: 'karaoke', category: 'entertainment', difficulty: 'medium', fi: 'Karaoke', en: 'Karaoke' },
-  { id: 'theremin', category: 'entertainment', difficulty: 'hard', fi: 'Theremin', en: 'Theremin' },
-  { id: 'symphony', category: 'entertainment', difficulty: 'hard', fi: 'Sinfonia', en: 'Symphony' },
-
-  { id: 'train', category: 'travel', difficulty: 'easy', fi: 'Juna', en: 'Train' },
-  { id: 'hotel', category: 'travel', difficulty: 'easy', fi: 'Hotelli', en: 'Hotel' },
-  { id: 'suitcase', category: 'travel', difficulty: 'medium', fi: 'Matkalaukku', en: 'Suitcase' },
-  { id: 'cruise', category: 'travel', difficulty: 'medium', fi: 'Risteilyalus', en: 'Cruise ship' },
-  { id: 'layover', category: 'travel', difficulty: 'hard', fi: 'Välilasku', en: 'Layover' },
-
-  { id: 'moon', category: 'science', difficulty: 'easy', fi: 'Kuu', en: 'Moon' },
-  { id: 'dinosaur', category: 'science', difficulty: 'easy', fi: 'Dinosaurus', en: 'Dinosaur' },
-  { id: 'black-hole', category: 'science', difficulty: 'medium', fi: 'Musta aukko', en: 'Black hole' },
-  { id: 'fossil', category: 'science', difficulty: 'medium', fi: 'Fossiili', en: 'Fossil' },
-  { id: 'photosynthesis', category: 'science', difficulty: 'hard', fi: 'Yhteyttäminen', en: 'Photosynthesis' },
-  { id: 'eclipse', category: 'science', difficulty: 'hard', fi: 'Pimennys', en: 'Eclipse' }
+type WordSeed = [
+  Category,
+  Difficulty,
+  string,
+  string
 ]
+
+const WORD_SEEDS: WordSeed[] = [
+  // Eläimet / Animals
+  ['animals', 'easy', 'Kissa', 'Cat'],
+  ['animals', 'easy', 'Koira', 'Dog'],
+  ['animals', 'easy', 'Hevonen', 'Horse'],
+  ['animals', 'easy', 'Kani', 'Rabbit'],
+  ['animals', 'easy', 'Leijona', 'Lion'],
+  ['animals', 'easy', 'Norsu', 'Elephant'],
+  ['animals', 'easy', 'Pingviini', 'Penguin'],
+  ['animals', 'easy', 'Perhonen', 'Butterfly'],
+  ['animals', 'easy', 'Delfiini', 'Dolphin'],
+  ['animals', 'easy', 'Kilpikonna', 'Turtle'],
+  ['animals', 'easy', 'Karhu', 'Bear'],
+  ['animals', 'easy', 'Kettu', 'Fox'],
+  ['animals', 'easy', 'Susi', 'Wolf'],
+  ['animals', 'easy', 'Apina', 'Monkey'],
+  ['animals', 'easy', 'Kirahvi', 'Giraffe'],
+  ['animals', 'easy', 'Seeprra', 'Zebra'],
+  ['animals', 'easy', 'Pöllö', 'Owl'],
+  ['animals', 'easy', 'Hai', 'Shark'],
+  ['animals', 'easy', 'Valas', 'Whale'],
+  ['animals', 'easy', 'Sammakko', 'Frog'],
+  ['animals', 'easy', 'Mehiläinen', 'Bee'],
+  ['animals', 'easy', 'Possu', 'Pig'],
+  ['animals', 'easy', 'Lammas', 'Sheep'],
+  ['animals', 'easy', 'Lehmä', 'Cow'],
+  ['animals', 'easy', 'Kana', 'Chicken'],
+  ['animals', 'easy', 'Ankka', 'Duck'],
+  ['animals', 'easy', 'Hiiri', 'Mouse'],
+  ['animals', 'easy', 'Orava', 'Squirrel'],
+  ['animals', 'easy', 'Hirvi', 'Moose'],
+  ['animals', 'easy', 'Peura', 'Deer'],
+  ['animals', 'medium', 'Mustekala', 'Octopus'],
+  ['animals', 'medium', 'Kameleontti', 'Chameleon'],
+  ['animals', 'medium', 'Flamingo', 'Flamingo'],
+  ['animals', 'medium', 'Siili', 'Hedgehog'],
+  ['animals', 'medium', 'Krokotiili', 'Crocodile'],
+  ['animals', 'medium', 'Leopardi', 'Leopard'],
+  ['animals', 'medium', 'Sarvikuono', 'Rhinoceros'],
+  ['animals', 'medium', 'Laama', 'Llama'],
+  ['animals', 'medium', 'Mäyrä', 'Badger'],
+  ['animals', 'medium', 'Saukkko', 'Otter'],
+  ['animals', 'medium', 'Majava', 'Beaver'],
+  ['animals', 'medium', 'Riikinkukko', 'Peacock'],
+  ['animals', 'medium', 'Kenguru', 'Kangaroo'],
+  ['animals', 'medium', 'Koala', 'Koala'],
+  ['animals', 'medium', 'Hylje', 'Seal'],
+  ['animals', 'medium', 'Mursu', 'Walrus'],
+  ['animals', 'medium', 'Poro', 'Reindeer'],
+  ['animals', 'medium', 'Skorpioni', 'Scorpion'],
+  ['animals', 'medium', 'Tarantella', 'Tarantula'],
+  ['animals', 'medium', 'Papukaija', 'Parrot'],
+  ['animals', 'hard', 'Aksolotli', 'Axolotl'],
+  ['animals', 'hard', 'Narvali', 'Narwhal'],
+  ['animals', 'hard', 'Vesinokkaeläin', 'Platypus'],
+  ['animals', 'hard', 'Okapi', 'Okapi'],
+  ['animals', 'hard', 'Kapibara', 'Capybara'],
+  ['animals', 'hard', 'Tapiiri', 'Tapir'],
+  ['animals', 'hard', 'Fenekki', 'Fennec fox'],
+  ['animals', 'hard', 'Pangoliini', 'Pangolin'],
+  ['animals', 'hard', 'Laiskiainen', 'Sloth'],
+  ['animals', 'hard', 'Kaskelotti', 'Sperm whale'],
+  ['animals', 'hard', 'Kondori', 'Condor'],
+  ['animals', 'hard', 'Muurahaiskarhu', 'Anteater'],
+
+  // Ruoka ja juoma / Food and drink
+  ['food', 'easy', 'Pizza', 'Pizza'],
+  ['food', 'easy', 'Suklaa', 'Chocolate'],
+  ['food', 'easy', 'Jäätelö', 'Ice cream'],
+  ['food', 'easy', 'Omena', 'Apple'],
+  ['food', 'easy', 'Hampurilainen', 'Hamburger'],
+  ['food', 'easy', 'Pannukakku', 'Pancake'],
+  ['food', 'easy', 'Popcorn', 'Popcorn'],
+  ['food', 'easy', 'Ranskalaiset', 'French fries'],
+  ['food', 'easy', 'Taco', 'Taco'],
+  ['food', 'easy', 'Kakku', 'Cake'],
+  ['food', 'easy', 'Donitsi', 'Doughnut'],
+  ['food', 'easy', 'Banaani', 'Banana'],
+  ['food', 'easy', 'Mansikka', 'Strawberry'],
+  ['food', 'easy', 'Vesimeloni', 'Watermelon'],
+  ['food', 'easy', 'Pasta', 'Pasta'],
+  ['food', 'easy', 'Hodari', 'Hot dog'],
+  ['food', 'easy', 'Keksi', 'Cookie'],
+  ['food', 'easy', 'Juusto', 'Cheese'],
+  ['food', 'easy', 'Leipä', 'Bread'],
+  ['food', 'easy', 'Kahvi', 'Coffee'],
+  ['food', 'easy', 'Tee', 'Tea'],
+  ['food', 'easy', 'Limonadi', 'Lemonade'],
+  ['food', 'easy', 'Pirtelö', 'Milkshake'],
+  ['food', 'easy', 'Munakas', 'Omelette'],
+  ['food', 'easy', 'Keitto', 'Soup'],
+  ['food', 'easy', 'Porkkana', 'Carrot'],
+  ['food', 'easy', 'Kurkkku', 'Cucumber'],
+  ['food', 'easy', 'Tomaattti', 'Tomato'],
+  ['food', 'easy', 'Sipsit', 'Chips'],
+  ['food', 'easy', 'Karkki', 'Candy'],
+  ['food', 'medium', 'Sushi', 'Sushi'],
+  ['food', 'medium', 'Lasagne', 'Lasagna'],
+  ['food', 'medium', 'Croissant', 'Croissant'],
+  ['food', 'medium', 'Smoothie', 'Smoothie'],
+  ['food', 'medium', 'Guacamole', 'Guacamole'],
+  ['food', 'medium', 'Ravioli', 'Ravioli'],
+  ['food', 'medium', 'Falafel', 'Falafel'],
+  ['food', 'medium', 'Risotto', 'Risotto'],
+  ['food', 'medium', 'Mochi', 'Mochi'],
+  ['food', 'medium', 'Kimchi', 'Kimchi'],
+  ['food', 'medium', 'Burrito', 'Burrito'],
+  ['food', 'medium', 'Paella', 'Paella'],
+  ['food', 'medium', 'Hummus', 'Hummus'],
+  ['food', 'medium', 'Brownie', 'Brownie'],
+  ['food', 'medium', 'Pretzel', 'Pretzel'],
+  ['food', 'medium', 'Nuudelikeitto', 'Noodle soup'],
+  ['food', 'medium', 'Mustikkapiirakka', 'Blueberry pie'],
+  ['food', 'medium', 'Korvapuusti', 'Cinnamon roll'],
+  ['food', 'medium', 'Lihapulla', 'Meatball'],
+  ['food', 'medium', 'Poke-kulho', 'Poke bowl'],
+  ['food', 'hard', 'Sahrami', 'Saffron'],
+  ['food', 'hard', 'Fondue', 'Fondue'],
+  ['food', 'hard', 'Hapanjuurileipä', 'Sourdough bread'],
+  ['food', 'hard', 'Tiramisu', 'Tiramisu'],
+  ['food', 'hard', 'Ratatouille', 'Ratatouille'],
+  ['food', 'hard', 'Lakritsi', 'Liquorice'],
+  ['food', 'hard', 'Miso', 'Miso'],
+  ['food', 'hard', 'Tempeh', 'Tempeh'],
+  ['food', 'hard', 'Ceviche', 'Ceviche'],
+  ['food', 'hard', 'Macaron', 'Macaron'],
+  ['food', 'hard', 'Kardemumma', 'Cardamom'],
+  ['food', 'hard', 'Kombucha', 'Kombucha'],
+
+  // Paikat / Places
+  ['places', 'easy', 'Ranta', 'Beach'],
+  ['places', 'easy', 'Koulu', 'School'],
+  ['places', 'easy', 'Lentokenttä', 'Airport'],
+  ['places', 'easy', 'Sairaala', 'Hospital'],
+  ['places', 'easy', 'Linna', 'Castle'],
+  ['places', 'easy', 'Kirjasto', 'Library'],
+  ['places', 'easy', 'Kauppa', 'Shop'],
+  ['places', 'easy', 'Ravintola', 'Restaurant'],
+  ['places', 'easy', 'Elokuvateatteri', 'Cinema'],
+  ['places', 'easy', 'Uimahalli', 'Swimming pool'],
+  ['places', 'easy', 'Puisto', 'Park'],
+  ['places', 'easy', 'Kirkko', 'Church'],
+  ['places', 'easy', 'Koti', 'Home'],
+  ['places', 'easy', 'Mökki', 'Cabin'],
+  ['places', 'easy', 'Kuntosali', 'Gym'],
+  ['places', 'easy', 'Kahvila', 'Café'],
+  ['places', 'easy', 'Eläintarha', 'Zoo'],
+  ['places', 'easy', 'Museo', 'Museum'],
+  ['places', 'easy', 'Asema', 'Station'],
+  ['places', 'easy', 'Leikkipuisto', 'Playground'],
+  ['places', 'medium', 'Majakka', 'Lighthouse'],
+  ['places', 'medium', 'Huvipuisto', 'Amusement park'],
+  ['places', 'medium', 'Akvaario', 'Aquarium'],
+  ['places', 'medium', 'Pilvenpiirtäjä', 'Skyscraper'],
+  ['places', 'medium', 'Kaupungintalo', 'City hall'],
+  ['places', 'medium', 'Juna-asema', 'Train station'],
+  ['places', 'medium', 'Teatteri', 'Theatre'],
+  ['places', 'medium', 'Sirkus', 'Circus'],
+  ['places', 'medium', 'Stadion', 'Stadium'],
+  ['places', 'medium', 'Maatila', 'Farm'],
+  ['places', 'medium', 'Luola', 'Cave'],
+  ['places', 'medium', 'Satama', 'Harbour'],
+  ['places', 'medium', 'Markkinat', 'Market'],
+  ['places', 'medium', 'Kylpylä', 'Spa'],
+  ['places', 'medium', 'Lumilinna', 'Snow castle'],
+  ['places', 'hard', 'Tähtitorni', 'Observatory'],
+  ['places', 'hard', 'Luostari', 'Monastery'],
+  ['places', 'hard', 'Labyrintti', 'Labyrinth'],
+  ['places', 'hard', 'Amfiteatteri', 'Amphitheatre'],
+  ['places', 'hard', 'Arkeologinen kaivaus', 'Archaeological dig'],
+  ['places', 'hard', 'Maanalainen bunkkeri', 'Underground bunker'],
+  ['places', 'hard', 'Kummitustalo', 'Haunted house'],
+  ['places', 'hard', 'Kasvitieteellinen puutarha', 'Botanical garden'],
+  ['places', 'hard', 'Observatorio', 'Observatory'],
+  ['places', 'hard', 'Rauniolinna', 'Castle ruins'],
+
+  // Esineet / Objects
+  ['objects', 'easy', 'Sateenvarjo', 'Umbrella'],
+  ['objects', 'easy', 'Kitara', 'Guitar'],
+  ['objects', 'easy', 'Polkupyörä', 'Bicycle'],
+  ['objects', 'easy', 'Kamera', 'Camera'],
+  ['objects', 'easy', 'Hammasharja', 'Toothbrush'],
+  ['objects', 'easy', 'Reppu', 'Backpack'],
+  ['objects', 'easy', 'Tyyny', 'Pillow'],
+  ['objects', 'easy', 'Lamppu', 'Lamp'],
+  ['objects', 'easy', 'Kello', 'Clock'],
+  ['objects', 'easy', 'Sakset', 'Scissors'],
+  ['objects', 'easy', 'Avain', 'Key'],
+  ['objects', 'easy', 'Lompakko', 'Wallet'],
+  ['objects', 'easy', 'Peili', 'Mirror'],
+  ['objects', 'easy', 'Hattu', 'Hat'],
+  ['objects', 'easy', 'Aurinkolasit', 'Sunglasses'],
+  ['objects', 'easy', 'Jalkapallo', 'Football'],
+  ['objects', 'easy', 'Muki', 'Mug'],
+  ['objects', 'easy', 'Kirja', 'Book'],
+  ['objects', 'easy', 'Sänky', 'Bed'],
+  ['objects', 'easy', 'Tuoli', 'Chair'],
+  ['objects', 'medium', 'Sukellusvene', 'Submarine'],
+  ['objects', 'medium', 'Kaukoputki', 'Telescope'],
+  ['objects', 'medium', 'Rullaluistimet', 'Roller skates'],
+  ['objects', 'medium', 'Mikroaaltouuni', 'Microwave'],
+  ['objects', 'medium', 'Laskuvarjo', 'Parachute'],
+  ['objects', 'medium', 'Kompassi', 'Compass'],
+  ['objects', 'medium', 'Kruunu', 'Crown'],
+  ['objects', 'medium', 'Diskopallo', 'Disco ball'],
+  ['objects', 'medium', 'Lumilauta', 'Snowboard'],
+  ['objects', 'medium', 'Kauko-ohjain', 'Remote control'],
+  ['objects', 'medium', 'Tulostin', 'Printer'],
+  ['objects', 'medium', 'Makkaratikku', 'Roasting stick'],
+  ['objects', 'medium', 'Herätyskello', 'Alarm clock'],
+  ['objects', 'medium', 'Sähköhammasharja', 'Electric toothbrush'],
+  ['objects', 'medium', 'Kauppakassi', 'Shopping bag'],
+  ['objects', 'hard', 'Tiimalasi', 'Hourglass'],
+  ['objects', 'hard', 'Kirjoituskone', 'Typewriter'],
+  ['objects', 'hard', 'Gramofoni', 'Gramophone'],
+  ['objects', 'hard', 'Periskooppi', 'Periscope'],
+  ['objects', 'hard', 'Kaleidoskooppi', 'Kaleidoscope'],
+  ['objects', 'hard', 'Kudontapuikot', 'Knitting needles'],
+  ['objects', 'hard', 'Vinyylilevy', 'Vinyl record'],
+  ['objects', 'hard', 'Vaahtosammutin', 'Fire extinguisher'],
+  ['objects', 'hard', 'Silmälappu', 'Eye patch'],
+  ['objects', 'hard', 'Soittorasia', 'Music box'],
+
+  // Luonto / Nature
+  ['nature', 'easy', 'Sateenkaari', 'Rainbow'],
+  ['nature', 'easy', 'Vesiputous', 'Waterfall'],
+  ['nature', 'easy', 'Metsä', 'Forest'],
+  ['nature', 'easy', 'Vuori', 'Mountain'],
+  ['nature', 'easy', 'Järvi', 'Lake'],
+  ['nature', 'easy', 'Meri', 'Sea'],
+  ['nature', 'easy', 'Kukka', 'Flower'],
+  ['nature', 'easy', 'Puu', 'Tree'],
+  ['nature', 'easy', 'Lumi', 'Snow'],
+  ['nature', 'easy', 'Sade', 'Rain'],
+  ['nature', 'easy', 'Pilvi', 'Cloud'],
+  ['nature', 'easy', 'Auringonlasku', 'Sunset'],
+  ['nature', 'easy', 'Jää', 'Ice'],
+  ['nature', 'easy', 'Sieni', 'Mushroom'],
+  ['nature', 'easy', 'Mänty', 'Pine tree'],
+  ['nature', 'easy', 'Aalto', 'Wave'],
+  ['nature', 'medium', 'Tulivuori', 'Volcano'],
+  ['nature', 'medium', 'Revontulet', 'Northern lights'],
+  ['nature', 'medium', 'Koralliriutta', 'Coral reef'],
+  ['nature', 'medium', 'Aavikko', 'Desert'],
+  ['nature', 'medium', 'Suo', 'Swamp'],
+  ['nature', 'medium', 'Kanjonin rotko', 'Canyon'],
+  ['nature', 'medium', 'Myrsky', 'Storm'],
+  ['nature', 'medium', 'Pohjantähti', 'North Star'],
+  ['nature', 'medium', 'Auringonkukka', 'Sunflower'],
+  ['nature', 'medium', 'Lumivyöry', 'Avalanche'],
+  ['nature', 'medium', 'Kuuma lähde', 'Hot spring'],
+  ['nature', 'medium', 'Kuunpimennys', 'Lunar eclipse'],
+  ['nature', 'hard', 'Jäätikkö', 'Glacier'],
+  ['nature', 'hard', 'Geysir', 'Geyser'],
+  ['nature', 'hard', 'Mangrovemetsä', 'Mangrove forest'],
+  ['nature', 'hard', 'Revontulivyö', 'Aurora oval'],
+  ['nature', 'hard', 'Vuorovesi', 'Tide'],
+  ['nature', 'hard', 'Dyyni', 'Dune'],
+  ['nature', 'hard', 'Permafrost', 'Permafrost'],
+  ['nature', 'hard', 'Fossiilinen koralliriutta', 'Fossil reef'],
+  ['nature', 'hard', 'Kivimuodostelma', 'Rock formation'],
+  ['nature', 'hard', 'Aarniometsä', 'Old-growth forest'],
+
+  // Teknologia / Technology
+  ['technology', 'easy', 'Puhelin', 'Phone'],
+  ['technology', 'easy', 'Tietokone', 'Computer'],
+  ['technology', 'easy', 'Televisio', 'Television'],
+  ['technology', 'easy', 'Kuulokkeet', 'Headphones'],
+  ['technology', 'easy', 'Pelikonsoli', 'Game console'],
+  ['technology', 'easy', 'Robotti', 'Robot'],
+  ['technology', 'easy', 'Tabletti', 'Tablet'],
+  ['technology', 'easy', 'Näppäimistö', 'Keyboard'],
+  ['technology', 'easy', 'Hiiri', 'Computer mouse'],
+  ['technology', 'easy', 'Älykello', 'Smartwatch'],
+  ['technology', 'easy', 'Kaiutin', 'Speaker'],
+  ['technology', 'easy', 'Laturi', 'Charger'],
+  ['technology', 'medium', 'Lennokki', 'Drone'],
+  ['technology', 'medium', 'Satelliitti', 'Satellite'],
+  ['technology', 'medium', 'Hologrammi', 'Hologram'],
+  ['technology', 'medium', 'Virtuaalitodellisuus', 'Virtual reality'],
+  ['technology', 'medium', '3D-tulostin', '3D printer'],
+  ['technology', 'medium', 'Kosketusnäyttö', 'Touchscreen'],
+  ['technology', 'medium', 'Aurinkopaneeli', 'Solar panel'],
+  ['technology', 'medium', 'Sormenjälkitunnistin', 'Fingerprint scanner'],
+  ['technology', 'medium', 'Käännössovellus', 'Translation app'],
+  ['technology', 'medium', 'Itseajava auto', 'Self-driving car'],
+  ['technology', 'medium', 'Sähköpotkulauta', 'Electric scooter'],
+  ['technology', 'medium', 'Älykaiutin', 'Smart speaker'],
+  ['technology', 'hard', 'Kvanttitietokone', 'Quantum computer'],
+  ['technology', 'hard', 'Neuroverkko', 'Neural network'],
+  ['technology', 'hard', 'Biometriikka', 'Biometrics'],
+  ['technology', 'hard', 'Kyberturvallisuus', 'Cybersecurity'],
+  ['technology', 'hard', 'Lisätty todellisuus', 'Augmented reality'],
+  ['technology', 'hard', 'Fuusioreaktori', 'Fusion reactor'],
+  ['technology', 'hard', 'Kuituoptinen kaapeli', 'Fiber-optic cable'],
+  ['technology', 'hard', 'Kielimalli', 'Language model'],
+
+  // Urheilu / Sports
+  ['sports', 'easy', 'Jalkapallo', 'Football'],
+  ['sports', 'easy', 'Koripallo', 'Basketball'],
+  ['sports', 'easy', 'Tennis', 'Tennis'],
+  ['sports', 'easy', 'Uinti', 'Swimming'],
+  ['sports', 'easy', 'Juoksu', 'Running'],
+  ['sports', 'easy', 'Hiihto', 'Skiing'],
+  ['sports', 'easy', 'Pyöräily', 'Cycling'],
+  ['sports', 'easy', 'Lentopallo', 'Volleyball'],
+  ['sports', 'easy', 'Jääkiekko', 'Ice hockey'],
+  ['sports', 'easy', 'Lumilautailu', 'Snowboarding'],
+  ['sports', 'easy', 'Nyrkkeily', 'Boxing'],
+  ['sports', 'easy', 'Luistelu', 'Skating'],
+  ['sports', 'medium', 'Surffaus', 'Surfing'],
+  ['sports', 'medium', 'Sulkapallo', 'Badminton'],
+  ['sports', 'medium', 'Rullalautailu', 'Skateboarding'],
+  ['sports', 'medium', 'Keilaus', 'Bowling'],
+  ['sports', 'medium', 'Kiipeily', 'Climbing'],
+  ['sports', 'medium', 'Ratsastus', 'Horse riding'],
+  ['sports', 'medium', 'Miekkailu', 'Fencing'],
+  ['sports', 'medium', 'Curling', 'Curling'],
+  ['sports', 'medium', 'Voimistelu', 'Gymnastics'],
+  ['sports', 'medium', 'Rugby', 'Rugby'],
+  ['sports', 'medium', 'Soutu', 'Rowing'],
+  ['sports', 'medium', 'Frisbeegolf', 'Disc golf'],
+  ['sports', 'hard', 'Ampumahiihto', 'Biathlon'],
+  ['sports', 'hard', 'Seiväshyppy', 'Pole vault'],
+  ['sports', 'hard', 'Kolmiloikka', 'Triple jump'],
+  ['sports', 'hard', 'Painonnosto', 'Weightlifting'],
+  ['sports', 'hard', 'Purjehdus', 'Sailing'],
+  ['sports', 'hard', 'Mäkihyppy', 'Ski jumping'],
+  ['sports', 'hard', 'Taitoluistelu', 'Figure skating'],
+  ['sports', 'hard', 'Suunnistus', 'Orienteering'],
+
+  // Viihde ja musiikki / Entertainment
+  ['entertainment', 'easy', 'Toy Story', 'Toy Story'],
+  ['entertainment', 'easy', 'Batman', 'Batman'],
+  ['entertainment', 'easy', 'Shrek', 'Shrek'],
+  ['entertainment', 'easy', 'Frozen', 'Frozen'],
+  ['entertainment', 'easy', 'Piano', 'Piano'],
+  ['entertainment', 'easy', 'Rumpu', 'Drum'],
+  ['entertainment', 'easy', 'Karaoke', 'Karaoke'],
+  ['entertainment', 'easy', 'Sarjakuva', 'Comic book'],
+  ['entertainment', 'easy', 'Taikatemppu', 'Magic trick'],
+  ['entertainment', 'easy', 'Disco', 'Disco'],
+  ['entertainment', 'easy', 'Laulaja', 'Singer'],
+  ['entertainment', 'easy', 'Klovni', 'Clown'],
+  ['entertainment', 'medium', 'Tappajahai', 'Jaws'],
+  ['entertainment', 'medium', 'Jurassic Park', 'Jurassic Park'],
+  ['entertainment', 'medium', 'Star Wars', 'Star Wars'],
+  ['entertainment', 'medium', 'Harry Potter', 'Harry Potter'],
+  ['entertainment', 'medium', 'Saksofoni', 'Saxophone'],
+  ['entertainment', 'medium', 'Musikaali', 'Musical'],
+  ['entertainment', 'medium', 'Naamiaiset', 'Costume party'],
+  ['entertainment', 'medium', 'Stand up -komiikka', 'Stand-up comedy'],
+  ['entertainment', 'medium', 'Videopeli', 'Video game'],
+  ['entertainment', 'medium', 'Taikuri', 'Magician'],
+  ['entertainment', 'medium', 'Sarjakuvasankari', 'Comic-book hero'],
+  ['entertainment', 'medium', 'Elokuvan ensi-ilta', 'Movie premiere'],
+  ['entertainment', 'hard', 'Inception', 'Inception'],
+  ['entertainment', 'hard', 'Metropolis', 'Metropolis'],
+  ['entertainment', 'hard', 'Theremin', 'Theremin'],
+  ['entertainment', 'hard', 'Sinfonia', 'Symphony'],
+  ['entertainment', 'hard', 'Improv-teatteri', 'Improvisational theatre'],
+  ['entertainment', 'hard', 'Ooppera', 'Opera'],
+  ['entertainment', 'hard', 'Mytologia', 'Mythology'],
+  ['entertainment', 'hard', 'Musta komedia', 'Dark comedy'],
+
+  // Matkailu / Travel
+  ['travel', 'easy', 'Juna', 'Train'],
+  ['travel', 'easy', 'Hotelli', 'Hotel'],
+  ['travel', 'easy', 'Lentokone', 'Airplane'],
+  ['travel', 'easy', 'Passi', 'Passport'],
+  ['travel', 'easy', 'Matkalaukku', 'Suitcase'],
+  ['travel', 'easy', 'Kartta', 'Map'],
+  ['travel', 'easy', 'Teltta', 'Tent'],
+  ['travel', 'easy', 'Risteily', 'Cruise'],
+  ['travel', 'easy', 'Taksi', 'Taxi'],
+  ['travel', 'easy', 'Retkeily', 'Hiking'],
+  ['travel', 'easy', 'Matkamuisto', 'Souvenir'],
+  ['travel', 'easy', 'Lomamatka', 'Holiday'],
+  ['travel', 'medium', 'Välilasku', 'Layover'],
+  ['travel', 'medium', 'Reppureissu', 'Backpacking'],
+  ['travel', 'medium', 'Yöjuna', 'Sleeper train'],
+  ['travel', 'medium', 'Matkailuauto', 'Motorhome'],
+  ['travel', 'medium', 'Lautta', 'Ferry'],
+  ['travel', 'medium', 'Risteilyalus', 'Cruise ship'],
+  ['travel', 'medium', 'Rautatieasema', 'Railway station'],
+  ['travel', 'medium', 'Lähtöportti', 'Departure gate'],
+  ['travel', 'medium', 'Opastettu kierros', 'Guided tour'],
+  ['travel', 'medium', 'Reittisuunnitelma', 'Itinerary'],
+  ['travel', 'hard', 'Interrail', 'Interrail'],
+  ['travel', 'hard', 'Vaellusreitti', 'Trekking route'],
+  ['travel', 'hard', 'Matkaväsymys', 'Jet lag'],
+  ['travel', 'hard', 'Matkustusasiakirja', 'Travel document'],
+  ['travel', 'hard', 'Kaukoliikenne', 'Long-distance travel'],
+  ['travel', 'hard', 'Napapiiri', 'Arctic Circle'],
+  ['travel', 'hard', 'Yöpyminen riippumatossa', 'Hammock camping'],
+
+  // Tiede / Science
+  ['science', 'easy', 'Kuu', 'Moon'],
+  ['science', 'easy', 'Dinosaurus', 'Dinosaur'],
+  ['science', 'easy', 'Aurinko', 'Sun'],
+  ['science', 'easy', 'Planeetta', 'Planet'],
+  ['science', 'easy', 'Solu', 'Cell'],
+  ['science', 'easy', 'Magneetti', 'Magnet'],
+  ['science', 'easy', 'Luuranko', 'Skeleton'],
+  ['science', 'easy', 'Painovoima', 'Gravity'],
+  ['science', 'easy', 'Teleskooppi', 'Telescope'],
+  ['science', 'easy', 'Fossiili', 'Fossil'],
+  ['science', 'easy', 'Raketti', 'Rocket'],
+  ['science', 'easy', 'Tulivuori', 'Volcano'],
+  ['science', 'medium', 'Musta aukko', 'Black hole'],
+  ['science', 'medium', 'Yhteyttäminen', 'Photosynthesis'],
+  ['science', 'medium', 'Pimennys', 'Eclipse'],
+  ['science', 'medium', 'Atomimalli', 'Atomic model'],
+  ['science', 'medium', 'Komeetta', 'Comet'],
+  ['science', 'medium', 'Meteoriitti', 'Meteorite'],
+  ['science', 'medium', 'DNA', 'DNA'],
+  ['science', 'medium', 'Laboratorio', 'Laboratory'],
+  ['science', 'medium', 'Mikroskooppi', 'Microscope'],
+  ['science', 'medium', 'Eksoplaneetta', 'Exoplanet'],
+  ['science', 'medium', 'Kaasupilvi', 'Nebula'],
+  ['science', 'hard', 'Kvanttimekaniikka', 'Quantum mechanics'],
+  ['science', 'hard', 'Pimeä aine', 'Dark matter'],
+  ['science', 'hard', 'Mikrobiomi', 'Microbiome'],
+  ['science', 'hard', 'Tektoninen laatta', 'Tectonic plate'],
+  ['science', 'hard', 'Antimateria', 'Antimatter'],
+  ['science', 'hard', 'Kromosomi', 'Chromosome'],
+  ['science', 'hard', 'Neutronitähti', 'Neutron star'],
+  ['science', 'hard', 'Entropia', 'Entropy'],
+  ['science', 'hard', 'Karbonaatio', 'Carbonation']
+]
+
+export const WORDS: Word[] = WORD_SEEDS.map(([category, difficulty, fi, en], index) => ({
+  id: `${category}-${index + 1}`,
+  category: category as Exclude<Category, 'all'>,
+  difficulty,
+  fi,
+  en
+}))
 
 export const CATEGORY_LABELS: Record<Language, Record<Category, string>> = {
   fi: {
@@ -196,6 +520,7 @@ export const CATEGORY_LABELS: Record<Language, Record<Category, string>> = {
 
 export function randomInt(max: number): number {
   if (max <= 1) return 0
+
   try {
     if (globalThis.crypto?.getRandomValues) {
       const value = new Uint32Array(1)
@@ -203,17 +528,20 @@ export function randomInt(max: number): number {
       return Math.floor((value[0] / 0x1_0000_0000) * max)
     }
   } catch {
-    // Fall back to Math.random in restricted browsers.
+    // Math.random is sufficient as a fallback for game setup.
   }
+
   return Math.floor(Math.random() * max)
 }
 
 export function shuffle<T>(input: readonly T[]): T[] {
   const values = [...input]
+
   for (let index = values.length - 1; index > 0; index -= 1) {
     const other = randomInt(index + 1)
     ;[values[index], values[other]] = [values[other], values[index]]
   }
+
   return values
 }
 
@@ -225,6 +553,7 @@ export function chooseWord(
   const categoryPool = WORDS.filter(
     word => category === 'all' || word.category === category
   )
+
   if (!categoryPool.length) return null
 
   const exactPool = categoryPool.filter(word => word.difficulty === difficulty)
@@ -234,9 +563,10 @@ export function chooseWord(
   const word = candidates[randomInt(candidates.length)]
 
   if (!word) return null
+
   return {
     word,
-    history: [...history.filter(id => id !== word.id), word.id].slice(-300)
+    history: [...history.filter(id => id !== word.id), word.id].slice(-500)
   }
 }
 
@@ -248,20 +578,42 @@ export function validateNames(
   names: string[]
 ): { ok: true; names: string[] } | { ok: false; reason: 'empty' | 'duplicate' } {
   const cleaned = cleanNames(names)
+
   if (cleaned.some(name => name.length === 0)) {
     return { ok: false, reason: 'empty' }
   }
+
   const normalized = cleaned.map(name => name.toLocaleLowerCase())
+
   if (new Set(normalized).size !== normalized.length) {
     return { ok: false, reason: 'duplicate' }
   }
+
   return { ok: true, names: cleaned }
 }
 
+/**
+ * Oletussuositus: noin yksi huijari kuutta pelaajaa kohden,
+ * mutta vähintään yksi. Enintään kolmannes pelaajista voi olla huijareita.
+ */
+export function recommendedImpostors(playerCount: number): number {
+  const safePlayerCount = Math.max(3, Math.min(20, playerCount))
+  return Math.max(1, Math.min(
+    Math.ceil(safePlayerCount / 6),
+    Math.floor(safePlayerCount / 3)
+  ))
+}
+
 export function assignRoles(names: string[], impostorCount: number): Player[] {
-  if (names.length < 3) throw new Error('At least three players are required.')
+  if (names.length < 3) {
+    throw new Error('At least three players are required.')
+  }
+
   const count = Math.max(1, Math.min(impostorCount, names.length - 1))
-  const impostorIndexes = new Set(shuffle(names.map((_, index) => index)).slice(0, count))
+  const impostorIndexes = new Set(
+    shuffle(names.map((_, index) => index)).slice(0, count)
+  )
+
   return names.map((name, index) => ({
     id: `player-${index + 1}`,
     name,
@@ -271,23 +623,30 @@ export function assignRoles(names: string[], impostorCount: number): Player[] {
 
 export function voteCounts(votes: Vote[]): Map<string, number> {
   const counts = new Map<string, number>()
+
   for (const vote of votes) {
     counts.set(vote.targetId, (counts.get(vote.targetId) ?? 0) + 1)
   }
+
   return counts
 }
 
 export function voteLeaders(votes: Vote[]): string[] {
   const counts = voteCounts(votes)
   if (!counts.size) return []
+
   const maximum = Math.max(...counts.values())
+
   return [...counts.entries()]
     .filter(([, count]) => count === maximum)
     .map(([id]) => id)
 }
 
 export function caughtImpostors(votes: Vote[], players: Player[]): string[] {
-  const impostors = new Set(players.filter(player => player.impostor).map(player => player.id))
+  const impostors = new Set(
+    players.filter(player => player.impostor).map(player => player.id)
+  )
+
   return voteLeaders(votes).filter(id => impostors.has(id))
 }
 
@@ -298,8 +657,13 @@ export function groupWins(
 ): boolean {
   const leaders = voteLeaders(votes)
   if (!leaders.length) return false
-  const impostors = players.filter(player => player.impostor).map(player => player.id)
+
+  const impostors = players
+    .filter(player => player.impostor)
+    .map(player => player.id)
+
   const caught = leaders.filter(id => impostors.includes(id))
+
   return catchAll
     ? impostors.every(id => caught.includes(id))
     : caught.length > 0
