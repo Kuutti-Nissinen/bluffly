@@ -1,757 +1,811 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import {
+  assignRoles,
+  CATEGORY_LABELS,
+  caughtImpostors,
+  chooseWord,
+  groupWins,
+  guessMatches,
+  randomInt,
+  validateNames,
+  voteCounts,
+  voteLeaders,
+  type Category,
+  type Difficulty,
+  type GameMode,
+  type Language,
+  type Player,
+  type Vote
+} from './game'
 
-type Screen = 'home' | 'settings' | 'roles' | 'clues' | 'vote' | 'result'
-type Language = 'en' | 'fi'
-type Difficulty = 'easy' | 'medium' | 'hard'
-
-type Player = {
-  name: string
-  impostor: boolean
+type Screen = 'home' | 'setup' | 'roles' | 'clues' | 'vote' | 'results'
+type Outcome = {
+  winner: 'group' | 'impostor'
+  votes: Vote[]
+  caughtIds: string[]
+  reason: 'vote' | 'correct-guess' | 'wrong-guess'
 }
 
-type WordEntry = {
-  word: string
+type Settings = {
+  language: Language
+  playerCount: number
+  names: string[]
+  impostorCount: number
+  category: Category
   difficulty: Difficulty
+  rounds: number
+  mode: GameMode
+  secretVoting: boolean
+  catchAll: boolean
+  finalGuess: boolean
 }
 
-const WORDS: Record<Language, Record<string, WordEntry[]>> = {
+const translations = {
   en: {
-    Everything: [
-      { word: 'Cat', difficulty: 'easy' },
-      { word: 'Dog', difficulty: 'easy' },
-      { word: 'Pizza', difficulty: 'easy' },
-      { word: 'Moon', difficulty: 'easy' },
-      { word: 'Guitar', difficulty: 'easy' },
-      { word: 'Castle', difficulty: 'easy' },
-      { word: 'Penguin', difficulty: 'easy' },
-      { word: 'Chocolate', difficulty: 'easy' },
-      { word: 'Airplane', difficulty: 'easy' },
-      { word: 'Rainbow', difficulty: 'easy' },
-      { word: 'Elephant', difficulty: 'easy' },
-      { word: 'Bicycle', difficulty: 'easy' },
-      { word: 'Popcorn', difficulty: 'easy' },
-      { word: 'Volcano', difficulty: 'easy' },
-      { word: 'Umbrella', difficulty: 'easy' },
-      { word: 'Waterfall', difficulty: 'easy' },
-      { word: 'Robot', difficulty: 'easy' },
-      { word: 'Lighthouse', difficulty: 'easy' },
-      { word: 'Dinosaur', difficulty: 'easy' },
-      { word: 'Campfire', difficulty: 'easy' },
-      { word: 'Astronaut', difficulty: 'medium' },
-      { word: 'Submarine', difficulty: 'medium' },
-      { word: 'Rollercoaster', difficulty: 'medium' },
-      { word: 'Telescope', difficulty: 'medium' },
-      { word: 'Treasure', difficulty: 'medium' },
-      { word: 'Jungle', difficulty: 'medium' },
-      { word: 'Mirage', difficulty: 'medium' },
-      { word: 'Kaleidoscope', difficulty: 'hard' },
-      { word: 'Labyrinth', difficulty: 'hard' },
-      { word: 'Eclipse', difficulty: 'hard' },
-      { word: 'Paradox', difficulty: 'hard' },
-      { word: 'Constellation', difficulty: 'hard' },
-      { word: 'Metamorphosis', difficulty: 'hard' }
-    ],
-    Animals: [
-      { word: 'Cat', difficulty: 'easy' },
-      { word: 'Dog', difficulty: 'easy' },
-      { word: 'Lion', difficulty: 'easy' },
-      { word: 'Tiger', difficulty: 'easy' },
-      { word: 'Elephant', difficulty: 'easy' },
-      { word: 'Penguin', difficulty: 'easy' },
-      { word: 'Dolphin', difficulty: 'easy' },
-      { word: 'Giraffe', difficulty: 'easy' },
-      { word: 'Kangaroo', difficulty: 'easy' },
-      { word: 'Butterfly', difficulty: 'easy' },
-      { word: 'Turtle', difficulty: 'easy' },
-      { word: 'Crocodile', difficulty: 'medium' },
-      { word: 'Flamingo', difficulty: 'medium' },
-      { word: 'Hedgehog', difficulty: 'medium' },
-      { word: 'Octopus', difficulty: 'medium' },
-      { word: 'Chameleon', difficulty: 'medium' },
-      { word: 'Platypus', difficulty: 'hard' },
-      { word: 'Axolotl', difficulty: 'hard' },
-      { word: 'Narwhal', difficulty: 'hard' },
-      { word: 'Capybara', difficulty: 'hard' }
-    ],
-    'Food & Drinks': [
-      { word: 'Pizza', difficulty: 'easy' },
-      { word: 'Pasta', difficulty: 'easy' },
-      { word: 'Taco', difficulty: 'easy' },
-      { word: 'Coffee', difficulty: 'easy' },
-      { word: 'Chocolate', difficulty: 'easy' },
-      { word: 'Pancake', difficulty: 'easy' },
-      { word: 'Popcorn', difficulty: 'easy' },
-      { word: 'Sandwich', difficulty: 'easy' },
-      { word: 'Hamburger', difficulty: 'easy' },
-      { word: 'Watermelon', difficulty: 'medium' },
-      { word: 'Lemonade', difficulty: 'medium' },
-      { word: 'Croissant', difficulty: 'medium' },
-      { word: 'Guacamole', difficulty: 'medium' },
-      { word: 'Casserole', difficulty: 'medium' },
-      { word: 'Soufflé', difficulty: 'hard' },
-      { word: 'Ratatouille', difficulty: 'hard' },
-      { word: 'Worcestershire sauce', difficulty: 'hard' }
-    ],
-    Places: [
-      { word: 'Beach', difficulty: 'easy' },
-      { word: 'School', difficulty: 'easy' },
-      { word: 'Airport', difficulty: 'easy' },
-      { word: 'Hospital', difficulty: 'easy' },
-      { word: 'Restaurant', difficulty: 'easy' },
-      { word: 'Museum', difficulty: 'easy' },
-      { word: 'Castle', difficulty: 'easy' },
-      { word: 'Library', difficulty: 'easy' },
-      { word: 'Amusement park', difficulty: 'medium' },
-      { word: 'Train station', difficulty: 'medium' },
-      { word: 'Aquarium', difficulty: 'medium' },
-      { word: 'Lighthouse', difficulty: 'medium' },
-      { word: 'Observatory', difficulty: 'hard' },
-      { word: 'Monastery', difficulty: 'hard' },
-      { word: 'Archipelago', difficulty: 'hard' }
-    ],
-    Objects: [
-      { word: 'Chair', difficulty: 'easy' },
-      { word: 'Camera', difficulty: 'easy' },
-      { word: 'Umbrella', difficulty: 'easy' },
-      { word: 'Backpack', difficulty: 'easy' },
-      { word: 'Guitar', difficulty: 'easy' },
-      { word: 'Toothbrush', difficulty: 'easy' },
-      { word: 'Flashlight', difficulty: 'medium' },
-      { word: 'Telescope', difficulty: 'medium' },
-      { word: 'Compass', difficulty: 'medium' },
-      { word: 'Microwave', difficulty: 'medium' },
-      { word: 'Kaleidoscope', difficulty: 'hard' },
-      { word: 'Hourglass', difficulty: 'hard' },
-      { word: 'Periscope', difficulty: 'hard' }
-    ],
-    'Movies & TV': [
-      { word: 'Batman', difficulty: 'easy' },
-      { word: 'Titanic', difficulty: 'easy' },
-      { word: 'Shrek', difficulty: 'easy' },
-      { word: 'Frozen', difficulty: 'easy' },
-      { word: 'Toy Story', difficulty: 'easy' },
-      { word: 'The Lion King', difficulty: 'easy' },
-      { word: 'Jurassic Park', difficulty: 'medium' },
-      { word: 'Star Wars', difficulty: 'medium' },
-      { word: 'Harry Potter', difficulty: 'medium' },
-      { word: 'The Simpsons', difficulty: 'medium' },
-      { word: 'Stranger Things', difficulty: 'medium' },
-      { word: 'Inception', difficulty: 'hard' },
-      { word: 'Interstellar', difficulty: 'hard' }
-    ],
-    Sports: [
-      { word: 'Football', difficulty: 'easy' },
-      { word: 'Tennis', difficulty: 'easy' },
-      { word: 'Swimming', difficulty: 'easy' },
-      { word: 'Basketball', difficulty: 'easy' },
-      { word: 'Golf', difficulty: 'easy' },
-      { word: 'Ice hockey', difficulty: 'medium' },
-      { word: 'Volleyball', difficulty: 'medium' },
-      { word: 'Gymnastics', difficulty: 'medium' },
-      { word: 'Badminton', difficulty: 'medium' },
-      { word: 'Fencing', difficulty: 'hard' },
-      { word: 'Curling', difficulty: 'hard' },
-      { word: 'Biathlon', difficulty: 'hard' }
-    ]
-  },
-
-  fi: {
-    Kaikki: [
-      { word: 'Kissa', difficulty: 'easy' },
-      { word: 'Koira', difficulty: 'easy' },
-      { word: 'Pizza', difficulty: 'easy' },
-      { word: 'Kuu', difficulty: 'easy' },
-      { word: 'Kitara', difficulty: 'easy' },
-      { word: 'Linna', difficulty: 'easy' },
-      { word: 'Pingviini', difficulty: 'easy' },
-      { word: 'Suklaa', difficulty: 'easy' },
-      { word: 'Lentokone', difficulty: 'easy' },
-      { word: 'Sateenkaari', difficulty: 'easy' },
-      { word: 'Norsu', difficulty: 'easy' },
-      { word: 'Polkupyörä', difficulty: 'easy' },
-      { word: 'Popcorn', difficulty: 'easy' },
-      { word: 'Tulivuori', difficulty: 'easy' },
-      { word: 'Sateenvarjo', difficulty: 'easy' },
-      { word: 'Vesiputous', difficulty: 'easy' },
-      { word: 'Robotti', difficulty: 'easy' },
-      { word: 'Majakka', difficulty: 'easy' },
-      { word: 'Dinosaurus', difficulty: 'easy' },
-      { word: 'Nuotio', difficulty: 'easy' },
-      { word: 'Astronautti', difficulty: 'medium' },
-      { word: 'Sukellusvene', difficulty: 'medium' },
-      { word: 'Vuoristorata', difficulty: 'medium' },
-      { word: 'Kaukoputki', difficulty: 'medium' },
-      { word: 'Aarre', difficulty: 'medium' },
-      { word: 'Viidakko', difficulty: 'medium' },
-      { word: 'kangastus', difficulty: 'medium' },
-      { word: 'Kaleidoskooppi', difficulty: 'hard' },
-      { word: 'Labyrintti', difficulty: 'hard' },
-      { word: 'Auringonpimennys', difficulty: 'hard' },
-      { word: 'Paradoksi', difficulty: 'hard' },
-      { word: 'Tähtikuvio', difficulty: 'hard' },
-      { word: 'Muodonmuutos', difficulty: 'hard' }
-    ],
-    Eläimet: [
-      { word: 'Kissa', difficulty: 'easy' },
-      { word: 'Koira', difficulty: 'easy' },
-      { word: 'Leijona', difficulty: 'easy' },
-      { word: 'Tiikeri', difficulty: 'easy' },
-      { word: 'Norsu', difficulty: 'easy' },
-      { word: 'Pingviini', difficulty: 'easy' },
-      { word: 'Delfiini', difficulty: 'easy' },
-      { word: 'Kirahvi', difficulty: 'easy' },
-      { word: 'Kenguru', difficulty: 'easy' },
-      { word: 'Perhonen', difficulty: 'easy' },
-      { word: 'Kilpikonna', difficulty: 'easy' },
-      { word: 'Krokotiili', difficulty: 'medium' },
-      { word: 'Flamingo', difficulty: 'medium' },
-      { word: 'Siili', difficulty: 'medium' },
-      { word: 'Mustekala', difficulty: 'medium' },
-      { word: 'Kameleontti', difficulty: 'medium' },
-      { word: 'Vesinokkaeläin', difficulty: 'hard' },
-      { word: 'Aksolotli', difficulty: 'hard' },
-      { word: 'Narvaali', difficulty: 'hard' },
-      { word: 'Kapibara', difficulty: 'hard' }
-    ],
-    'Ruoka ja juoma': [
-      { word: 'Pizza', difficulty: 'easy' },
-      { word: 'Pasta', difficulty: 'easy' },
-      { word: 'Taco', difficulty: 'easy' },
-      { word: 'Kahvi', difficulty: 'easy' },
-      { word: 'Suklaa', difficulty: 'easy' },
-      { word: 'Pannukakku', difficulty: 'easy' },
-      { word: 'Popcorn', difficulty: 'easy' },
-      { word: 'Voileipä', difficulty: 'easy' },
-      { word: 'Hampurilainen', difficulty: 'easy' },
-      { word: 'Vesimeloni', difficulty: 'medium' },
-      { word: 'Limonadi', difficulty: 'medium' },
-      { word: 'Croissant', difficulty: 'medium' },
-      { word: 'Guacamole', difficulty: 'medium' },
-      { word: 'Laatikkoruoka', difficulty: 'medium' },
-      { word: 'Kohokas', difficulty: 'hard' },
-      { word: 'Ratatouille', difficulty: 'hard' },
-      { word: 'Worcestershire-kastike', difficulty: 'hard' }
-    ],
-    Paikat: [
-      { word: 'Ranta', difficulty: 'easy' },
-      { word: 'Koulu', difficulty: 'easy' },
-      { word: 'Lentokenttä', difficulty: 'easy' },
-      { word: 'Sairaala', difficulty: 'easy' },
-      { word: 'Ravintola', difficulty: 'easy' },
-      { word: 'Museo', difficulty: 'easy' },
-      { word: 'Linna', difficulty: 'easy' },
-      { word: 'Kirjasto', difficulty: 'easy' },
-      { word: 'Huvipuisto', difficulty: 'medium' },
-      { word: 'Rautatieasema', difficulty: 'medium' },
-      { word: 'Akvaario', difficulty: 'medium' },
-      { word: 'Majakka', difficulty: 'medium' },
-      { word: 'Tähtitorni', difficulty: 'hard' },
-      { word: 'Luostari', difficulty: 'hard' },
-      { word: 'Saaristo', difficulty: 'hard' }
-    ],
-    Esineet: [
-      { word: 'Tuoli', difficulty: 'easy' },
-      { word: 'Kamera', difficulty: 'easy' },
-      { word: 'Sateenvarjo', difficulty: 'easy' },
-      { word: 'Reppu', difficulty: 'easy' },
-      { word: 'Kitara', difficulty: 'easy' },
-      { word: 'Hammasharja', difficulty: 'easy' },
-      { word: 'Taskulamppu', difficulty: 'medium' },
-      { word: 'Kaukoputki', difficulty: 'medium' },
-      { word: 'Kompassi', difficulty: 'medium' },
-      { word: 'Mikroaaltouuni', difficulty: 'medium' },
-      { word: 'Kaleidoskooppi', difficulty: 'hard' },
-      { word: 'Tiimalasi', difficulty: 'hard' },
-      { word: 'Periskooppi', difficulty: 'hard' }
-    ],
-    'Elokuvat ja TV': [
-      { word: 'Batman', difficulty: 'easy' },
-      { word: 'Titanic', difficulty: 'easy' },
-      { word: 'Shrek', difficulty: 'easy' },
-      { word: 'Frozen', difficulty: 'easy' },
-      { word: 'Toy Story', difficulty: 'easy' },
-      { word: 'Leijonakuningas', difficulty: 'easy' },
-      { word: 'Jurassic Park', difficulty: 'medium' },
-      { word: 'Star Wars', difficulty: 'medium' },
-      { word: 'Harry Potter', difficulty: 'medium' },
-      { word: 'Simpsonit', difficulty: 'medium' },
-      { word: 'Stranger Things', difficulty: 'medium' },
-      { word: 'Inception', difficulty: 'hard' },
-      { word: 'Interstellar', difficulty: 'hard' }
-    ],
-    Urheilu: [
-      { word: 'Jalkapallo', difficulty: 'easy' },
-      { word: 'Tennis', difficulty: 'easy' },
-      { word: 'Uinti', difficulty: 'easy' },
-      { word: 'Koripallo', difficulty: 'easy' },
-      { word: 'Golf', difficulty: 'easy' },
-      { word: 'Jääkiekko', difficulty: 'medium' },
-      { word: 'Lentopallo', difficulty: 'medium' },
-      { word: 'Telinevoimistelu', difficulty: 'medium' },
-      { word: 'Sulkapallo', difficulty: 'medium' },
-      { word: 'Miekkailu', difficulty: 'hard' },
-      { word: 'Curling', difficulty: 'hard' },
-      { word: 'Ampumahiihto', difficulty: 'hard' }
-    ]
-  }
-}
-
-const DIFFICULTY_LABELS: Record<Language, Record<Difficulty, string>> = {
-  en: {
-    easy: 'Easy',
-    medium: 'Medium',
-    hard: 'Hard'
+    language: 'Language', homeEyebrow: 'A SOCIAL DEDUCTION PARTY GAME',
+    homeTitle: 'TRUST NO ONE.', homeAccent: 'FIND THE IMPOSTOR.',
+    homeIntro: 'Everyone knows the secret word — except the impostor. Give clues, read the room, and catch the bluff.',
+    play: 'START PLAYING', facts: '3–10 PLAYERS · ONE SHARED DEVICE · NO ACCOUNT NEEDED',
+    how: 'HOW TO PLAY', step1: 'Pass the device around. Everyone secretly checks their role.',
+    step2: 'Take turns giving one clue. The impostor tries to blend in.',
+    step3: 'Vote for the suspected impostor and reveal the truth.',
+    setup: 'GAME SETUP', back: '← BACK', players: 'PLAYERS', names: 'PLAYER NAMES',
+    add: 'Add player', remove: 'Remove player', impostors: 'IMPOSTORS',
+    category: 'WORD CATEGORY', difficulty: 'DIFFICULTY', easy: 'Easy',
+    medium: 'Medium', hard: 'Hard', rounds: 'CLUE ROUNDS',
+    roundsHelp: 'Every player gives one spoken clue per round.',
+    mode: 'GAME MODE', classic: 'Classic', classicHelp: 'The standard Bluffly game.',
+    double: 'Double Impostor', doubleHelp: 'Two impostors try to blend in.',
+    hardMode: 'Hard Mode', hardHelp: 'Use challenging words and play one clue round.',
+    sudden: 'Sudden Death', suddenHelp: 'Only one clue round before the vote.',
+    mystery: 'Mystery Category', mysteryHelp: 'The category stays secret until the game ends.',
+    extra: 'Extra Clue Round', extraHelp: 'Play one more clue round than selected.',
+    custom: 'Custom Rules', customHelp: 'Choose your own category, difficulty, and rules.',
+    voting: 'VOTING', secret: 'Secret votes', open: 'Open votes',
+    secretHelp: 'Votes stay hidden until everyone has voted.',
+    openHelp: 'Votes are shown as they are submitted.', winRule: 'WIN CONDITION',
+    catchAny: 'Catching any impostor is enough', catchAll: 'Catch all impostors to win',
+    finalGuess: 'FINAL IMPOSTOR GUESS',
+    guessHelp: 'A caught impostor can try to guess the secret word.',
+    start: 'DEAL THE ROLES →', emptyName: 'Please enter a name for every player.',
+    duplicateName: 'Player names must be unique.', roleDistribution: 'PRIVATE ROLE DISTRIBUTION',
+    pass: 'PASS THE DEVICE', player: 'PLAYER', handTo: 'Hand the device to',
+    private: 'Make sure nobody else can see the screen.',
+    ready: 'I’M READY — REVEAL MY ROLE', yourRole: 'YOUR SECRET ROLE',
+    secretWord: 'YOUR SECRET WORD', remember: 'Remember the word. Keep it secret.',
+    impostor: 'YOU ARE THE IMPOSTOR', noWord: 'You do not know the secret word.',
+    impostorTip: 'Listen carefully, blend in, and avoid giving yourself away.',
+    hidePass: 'HIDE ROLE & PASS DEVICE →', startClues: 'START CLUES →',
+    keepSecret: 'KEEP YOUR ROLE SECRET', round: 'ROUND', clueTitle: 'TIME FOR CLUES',
+    clueInstructions: 'Go around the group. Say one clue connected to the secret word. Do not say the word itself.',
+    starting: 'Starting player', turn: 'YOUR TURN', next: 'NEXT PLAYER →',
+    nextRound: 'NEXT ROUND →', goVote: 'GO TO THE VOTE →', vote: 'FINAL VOTE',
+    voteTitle: 'WHO IS THE IMPOSTOR?',
+    voteInstructions: 'Each player chooses one person they suspect. The answer stays hidden until voting is complete.',
+    voter: 'VOTING PLAYER', passTo: 'Pass the device to', select: 'Choose a player',
+    submit: 'SUBMIT VOTE', revealVotes: 'REVEAL VOTES →', remaining: 'VOTES REMAINING',
+    votesHidden: 'Votes stay hidden until everyone has voted.',
+    tie: 'IT’S A TIE', tieHelp: 'Vote again among the tied players only.',
+    revote: 'REVOTE →', results: 'GAME RESULTS', groupWins: 'THE GROUP WINS',
+    impostorsWin: 'THE IMPOSTOR WINS', wordWas: 'The secret word was',
+    caught: 'CAUGHT IMPOSTORS', uncaught: 'IMPOSTORS NOT CAUGHT',
+    guessTitle: 'ONE LAST GUESS', guessPass: 'Pass the device to an identified impostor.',
+    guessLabel: 'Enter your guess', lockGuess: 'LOCK IN GUESS',
+    correct: 'The impostor guessed the word. The impostor wins!',
+    wrong: 'Wrong guess. The group wins!', again: 'PLAY AGAIN ↻',
+    home: 'BACK TO HOME', saved: 'Preferences are saved on this device.',
+    unavailable: 'No word is available for this selection.',
+    selfVote: 'You cannot vote for yourself.', footer: 'Made for friends. Built for a little mystery.',
+    categoryHidden: 'Mystery category', categoryLabel: 'CATEGORY'
   },
   fi: {
-    easy: 'Helppo',
-    medium: 'Keskitaso',
-    hard: 'Vaikea'
+    language: 'Kieli', homeEyebrow: 'SEURAPELI, JOSSA SELVITETÄÄN HUJARI',
+    homeTitle: 'ÄLÄ LUOTA.', homeAccent: 'LÖYDÄ HUJARI.',
+    homeIntro: 'Kaikki tietävät salaisen sanan — paitsi huijari. Antakaa vihjeitä, lukekaa tilannetta ja paljastakaa bluffi.',
+    play: 'ALOITA PELI', facts: '3–10 PELAAJAA · YKSI YHTEINEN LAITE · EI TILIÄ',
+    how: 'NÄIN PELATAAN', step1: 'Kierrättäkää laitetta. Jokainen tarkistaa oman roolinsa salassa.',
+    step2: 'Antakaa vuorotellen yksi vihje. Huijari yrittää sulautua joukkoon.',
+    step3: 'Äänestäkää epäiltyä huijaria ja paljastakaa totuus.',
+    setup: 'PELIASETUKSET', back: '← TAKAISIN', players: 'PELAAJAA',
+    names: 'PELAAJIEN NIMET', add: 'Lisää pelaaja', remove: 'Vähennä pelaajaa',
+    impostors: 'HUJAREITA', category: 'SANAKATEGORIA', difficulty: 'VAIKEUSTASO',
+    easy: 'Helppo', medium: 'Keskitaso', hard: 'Vaikea', rounds: 'VIHJEKIERROKSET',
+    roundsHelp: 'Jokainen antaa yhden ääneen sanotun vihjeen kierroksella.',
+    mode: 'PELIMUOTO', classic: 'Klassinen', classicHelp: 'Tavallinen Bluffly-peli.',
+    double: 'Kaksoishuijari', doubleHelp: 'Kaksi huijaria yrittää sulautua joukkoon.',
+    hardMode: 'Vaikea', hardHelp: 'Käytä haastavia sanoja ja pelaa yksi vihjekierros.',
+    sudden: 'Äkkikuolema', suddenHelp: 'Vain yksi vihjekierros ennen äänestystä.',
+    mystery: 'Salainen kategoria', mysteryHelp: 'Kategoria pysyy salassa pelin loppuun asti.',
+    extra: 'Lisäkierros', extraHelp: 'Pelaa yksi vihjekierros valitsemaasi enemmän.',
+    custom: 'Omat säännöt', customHelp: 'Valitse kategoria, vaikeustaso ja säännöt itse.',
+    voting: 'ÄÄNESTYS', secret: 'Salaiset äänet', open: 'Avoin äänestys',
+    secretHelp: 'Äänet pysyvät piilossa, kunnes kaikki ovat äänestäneet.',
+    openHelp: 'Äänet näytetään sitä mukaa kuin ne annetaan.', winRule: 'VOITTOEHTO',
+    catchAny: 'Yhdenkin huijarin kiinni saaminen riittää',
+    catchAll: 'Kaikki huijarit pitää saada kiinni', finalGuess: 'HUJARIN VIIMEINEN ARVAUS',
+    guessHelp: 'Kiinni jäänyt huijari voi yrittää arvata salaisen sanan.',
+    start: 'JAA ROOLIT →', emptyName: 'Anna nimi jokaiselle pelaajalle.',
+    duplicateName: 'Pelaajien nimien pitää olla yksilöllisiä.',
+    roleDistribution: 'SALAISTEN ROOLIEN JAKO', pass: 'ANNA LAITE ETEENPÄIN',
+    player: 'PELAAJA', handTo: 'Anna laite pelaajalle',
+    private: 'Varmista, ettei kukaan muu näe näyttöä.',
+    ready: 'OLEN VALMIS — NÄYTÄ ROOLINI', yourRole: 'SALAINEN ROOLISI',
+    secretWord: 'SALAINEN SANA', remember: 'Muista sana. Pidä se salassa.',
+    impostor: 'OLET HUJARI', noWord: 'Et tiedä salaista sanaa.',
+    impostorTip: 'Kuuntele tarkasti, sulautu joukkoon äläkä paljasta itseäsi.',
+    hidePass: 'PIILOTA ROOLI JA ANNA LAITE →', startClues: 'ALOITA VIHJEET →',
+    keepSecret: 'PIDÄ ROOLISI SALASSA', round: 'KIERROS', clueTitle: 'VIHJEIDEN AIKA',
+    clueInstructions: 'Kiertäkää ryhmässä. Sanokaa yksi salaiseen sanaan liittyvä vihje. Itse sanaa ei saa sanoa.',
+    starting: 'Aloittaja', turn: 'VUOROSSA', next: 'SEURAAVA PELAAJA →',
+    nextRound: 'SEURAAVA KIERROS →', goVote: 'SIIRRY ÄÄNESTYKSEEN →',
+    vote: 'LOPPUÄÄNESTYS', voteTitle: 'KUKA ON HUJARI?',
+    voteInstructions: 'Jokainen valitsee yhden epäillyn. Oikeaa vastausta ei paljasteta ennen äänestyksen päättymistä.',
+    voter: 'ÄÄNESTÄJÄ', passTo: 'Anna laite pelaajalle', select: 'Valitse pelaaja',
+    submit: 'ANNA ÄÄNI', revealVotes: 'PALJASTA ÄÄNET →', remaining: 'ÄÄNIÄ JÄLJELLÄ',
+    votesHidden: 'Äänet pysyvät piilossa, kunnes kaikki ovat äänestäneet.',
+    tie: 'TULI TASATILANNE', tieHelp: 'Äänestäkää uudelleen vain tasatuloksessa olevia pelaajia.',
+    revote: 'UUSINTAÄÄNESTYS →', results: 'PELIN TULOS',
+    groupWins: 'RYHMÄ VOITTAA', impostorsWin: 'HUJARI VOITTAA',
+    wordWas: 'Salainen sana oli', caught: 'KIINNI JÄÄNEET HUJARIT',
+    uncaught: 'TUNNISTAMATTOMAT HUJARIT', guessTitle: 'VIELÄ YKSI ARVAUS',
+    guessPass: 'Anna laite tunnistetulle huijarille.', guessLabel: 'Kirjoita arvaus',
+    lockGuess: 'LUKITSE ARVAUS', correct: 'Huijari arvasi sanan oikein ja voittaa!',
+    wrong: 'Arvaus meni väärin. Ryhmä voittaa!', again: 'PELAA UUDELLEEN ↻',
+    home: 'TAKAISIN ALKUUN', saved: 'Asetukset tallennetaan tälle laitteelle.',
+    unavailable: 'Tälle valinnalle ei löytynyt sanaa.',
+    selfVote: 'Et voi äänestää itseäsi.', footer: 'Tehty ystäville. Pientä mysteeriä varten.',
+    categoryHidden: 'Salainen kategoria', categoryLabel: 'KATEGORIA'
   }
+} as const
+
+function detectLanguage(): Language {
+  try {
+    const stored = localStorage.getItem('bluffly-language')
+    if (stored === 'fi' || stored === 'en') return stored
+  } catch {
+    // Continue with browser language detection.
+  }
+  return navigator.language?.toLowerCase().startsWith('fi') ? 'fi' : 'en'
 }
 
-function pickWordWithoutRepeat(
-  language: Language,
-  category: string,
-  difficulty: Difficulty,
-  usedWords: string[]
-): { word: string; nextUsedWords: string[] } {
-  const categoryWords = WORDS[language][category] ?? Object.values(WORDS[language]).flat()
-  const difficultyWords = categoryWords.filter(item => item.difficulty === difficulty)
-
-  // Jos kategoriassa ei ole kyseisen vaikeustason sanoja, käytetään kaikkia sen sanoja.
-  const pool = difficultyWords.length > 0 ? difficultyWords : categoryWords
-  const available = pool.filter(item => !usedWords.includes(item.word))
-  const source = available.length > 0 ? available : pool
-  const selected = source[Math.floor(Math.random() * source.length)]
-
+function defaults(): Settings {
   return {
-    word: selected.word,
-    nextUsedWords: available.length > 0
-      ? [...usedWords, selected.word]
-      : [selected.word]
+    language: detectLanguage(),
+    playerCount: 5,
+    names: Array.from({ length: 10 }, (_, index) => `Player ${index + 1}`),
+    impostorCount: 1,
+    category: 'all',
+    difficulty: 'easy',
+    rounds: 1,
+    mode: 'classic',
+    secretVoting: true,
+    catchAll: false,
+    finalGuess: true
+  }
+}
+
+function loadSettings(): Settings {
+  const fallback = defaults()
+  try {
+    const raw = localStorage.getItem('bluffly-settings')
+    if (!raw) return fallback
+    const saved = JSON.parse(raw) as Partial<Settings>
+    const count = Math.max(3, Math.min(10, Number(saved.playerCount) || 5))
+    const names = Array.isArray(saved.names)
+      ? Array.from({ length: 10 }, (_, index) =>
+          typeof saved.names?.[index] === 'string'
+            ? saved.names[index].slice(0, 20)
+            : `Player ${index + 1}`
+        )
+      : fallback.names
+    return {
+      ...fallback,
+      ...saved,
+      language: saved.language === 'fi' ? 'fi' : fallback.language,
+      playerCount: count,
+      names,
+      impostorCount: Math.max(1, Math.min(count - 1, Number(saved.impostorCount) || 1)),
+      rounds: Math.max(1, Math.min(3, Number(saved.rounds) || 1))
+    }
+  } catch {
+    return fallback
+  }
+}
+
+function historyFor(language: Language): string[] {
+  try {
+    const value = JSON.parse(localStorage.getItem('bluffly-word-history') || '{}') as Record<string, unknown>
+    const history = value[language]
+    return Array.isArray(history) ? history.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
   }
 }
 
 export default function App() {
+  const [settings, setSettings] = useState<Settings>(loadSettings)
   const [screen, setScreen] = useState<Screen>('home')
-  const [players, setPlayers] = useState(5)
-  const [names, setNames] = useState(
-    Array.from({ length: 10 }, (_, i) => `Player ${i + 1}`)
-  )
-  const [impostors, setImpostors] = useState(1)
-  const [language, setLanguage] = useState<Language>('en')
-  const [category, setCategory] = useState('Everything')
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy')
-  const [roles, setRoles] = useState<Player[]>([])
-  const [secretWord, setSecretWord] = useState('')
-  const [usedWordsByPool, setUsedWordsByPool] = useState<Record<string, string[]>>({})
-  const [starterIndex, setStarterIndex] = useState(0)
+  const [players, setPlayers] = useState<Player[]>([])
+  const [word, setWord] = useState('')
+  const [secretCategory, setSecretCategory] = useState<Category>('all')
+  const [startingIndex, setStartingIndex] = useState(0)
   const [roleIndex, setRoleIndex] = useState(0)
-  const [revealed, setRevealed] = useState(false)
-  const [gameOutcome, setGameOutcome] = useState<'caught' | 'escaped' | null>(null)
+  const [roleVisible, setRoleVisible] = useState(false)
+  const [roundIndex, setRoundIndex] = useState(0)
+  const [turnIndex, setTurnIndex] = useState(0)
+  const [votes, setVotes] = useState<Vote[]>([])
+  const [voterIndex, setVoterIndex] = useState(0)
+  const [voteTarget, setVoteTarget] = useState('')
+  const [revoteIds, setRevoteIds] = useState<string[] | null>(null)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [guessInput, setGuessInput] = useState('')
+  const [guessPlayerId, setGuessPlayerId] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const currentPlayer = roles[roleIndex]
-  const impostorPlayers = roles.filter(player => player.impostor)
-  const starterPlayer = roles[starterIndex]
+  const t = translations[settings.language]
+  const labels = CATEGORY_LABELS[settings.language]
+  const currentRole = players[roleIndex]
+  const currentVoter = players[voterIndex]
 
-  function updatePlayers(amount: number) {
-    const next = Math.max(3, Math.min(10, amount))
-    setPlayers(next)
-    setImpostors(current => Math.min(current, next - 1))
+  const actualRounds = useMemo(() => {
+    if (settings.mode === 'hard' || settings.mode === 'sudden') return 1
+    if (settings.mode === 'extra') return Math.min(4, settings.rounds + 1)
+    return settings.rounds
+  }, [settings.mode, settings.rounds])
+
+  const actualDifficulty: Difficulty =
+    settings.mode === 'hard' ? 'hard' : settings.difficulty
+
+  function updateSettings(update: Partial<Settings>) {
+    setSettings(previous => {
+      const next = { ...previous, ...update }
+      try {
+        localStorage.setItem('bluffly-settings', JSON.stringify(next))
+      } catch {
+        // Preferences still apply in memory if storage is unavailable.
+      }
+      return next
+    })
+    setError('')
+  }
+
+  function changeLanguage(language: Language) {
+    try {
+      localStorage.setItem('bluffly-language', language)
+    } catch {
+      // The selected language still applies for this session.
+    }
+    updateSettings({ language })
+  }
+
+  function setCount(nextCount: number) {
+    const playerCount = Math.max(3, Math.min(10, nextCount))
+    updateSettings({
+      playerCount,
+      impostorCount: Math.min(settings.impostorCount, playerCount - 1)
+    })
+  }
+
+  function setName(index: number, name: string) {
+    const names = [...settings.names]
+    names[index] = name.slice(0, 20)
+    updateSettings({ names })
   }
 
   function startGame() {
-    const selectedNames = names.slice(0, players).map(
-      (name, i) => name.trim() || `Player ${i + 1}`
-    )
+    if (busy) return
+    setBusy(true)
 
-    const impostorIndices = new Set<number>()
-    while (impostorIndices.size < Math.min(impostors, selectedNames.length - 1)) {
-      impostorIndices.add(Math.floor(Math.random() * selectedNames.length))
+    const validation = validateNames(settings.names.slice(0, settings.playerCount))
+    if (!validation.ok) {
+      setError(validation.reason === 'empty' ? t.emptyName : t.duplicateName)
+      setBusy(false)
+      return
     }
 
-    const assignedRoles: Player[] = selectedNames.map((name, index) => ({
-      name,
-      impostor: impostorIndices.has(index)
-    }))
+    let category = settings.category
+    if (settings.mode === 'mystery') {
+      const choices = Object.keys(labels).filter(key => key !== 'all') as Exclude<Category, 'all'>[]
+      category = choices[randomInt(choices.length)]
+    }
 
-    const poolKey = `${language}:${category}:${difficulty}`
-    const { word, nextUsedWords } = pickWordWithoutRepeat(
-      language,
-      category,
-      difficulty,
-      usedWordsByPool[poolKey] ?? []
-    )
+    const priorHistory = historyFor(settings.language)
+    const selection = chooseWord(category, actualDifficulty, priorHistory)
+    if (!selection) {
+      setError(t.unavailable)
+      setBusy(false)
+      return
+    }
 
-    const randomStarter = Math.floor(Math.random() * assignedRoles.length)
+    try {
+      const stored = JSON.parse(localStorage.getItem('bluffly-word-history') || '{}') as Record<string, unknown>
+      localStorage.setItem(
+        'bluffly-word-history',
+        JSON.stringify({ ...stored, [settings.language]: selection.history })
+      )
+    } catch {
+      // The round works even without history storage.
+    }
 
-    setRoles(assignedRoles)
-    setSecretWord(word)
-    setUsedWordsByPool(current => ({
-      ...current,
-      [poolKey]: nextUsedWords
-    }))
-    setStarterIndex(randomStarter)
+    const impostorCount = settings.mode === 'double'
+      ? Math.min(2, settings.playerCount - 1)
+      : settings.impostorCount
+
+    const assigned = assignRoles(validation.names, impostorCount)
+    setPlayers(assigned)
+    setWord(selection.word[settings.language])
+    setSecretCategory(category)
+    setStartingIndex(randomInt(assigned.length))
     setRoleIndex(0)
-    setRevealed(false)
-    setGameOutcome(null)
+    setRoleVisible(false)
+    setRoundIndex(0)
+    setTurnIndex(0)
+    setVotes([])
+    setVoterIndex(0)
+    setVoteTarget('')
+    setRevoteIds(null)
+    setOutcome(null)
+    setGuessInput('')
+    setGuessPlayerId('')
     setScreen('roles')
+    setError('')
+    setBusy(false)
   }
 
-  function nextPlayer() {
-    if (roleIndex + 1 < roles.length) {
-      setRoleIndex(roleIndex + 1)
-      setRevealed(false)
+  function passRole() {
+    if (!roleVisible) return
+    if (roleIndex + 1 < players.length) {
+      setRoleIndex(index => index + 1)
+      setRoleVisible(false)
     } else {
+      setRoundIndex(0)
+      setTurnIndex(0)
       setScreen('clues')
     }
   }
 
-  function playAgain() {
-    startGame()
+  function nextClueTurn() {
+    if (turnIndex + 1 < players.length) {
+      setTurnIndex(index => index + 1)
+    } else if (roundIndex + 1 < actualRounds) {
+      setRoundIndex(index => index + 1)
+      setTurnIndex(0)
+    } else {
+      setVotes([])
+      setVoterIndex(0)
+      setVoteTarget('')
+      setRevoteIds(null)
+      setScreen('vote')
+    }
   }
 
-  function changeLanguage(nextLanguage: Language) {
-    setLanguage(nextLanguage)
-    setCategory(nextLanguage === 'en' ? 'Everything' : 'Kaikki')
+  function finishVoting(finalVotes: Vote[]) {
+    const leaders = voteLeaders(finalVotes)
+    if (leaders.length > 1 && revoteIds === null) {
+      setRevoteIds(leaders)
+      setVotes([])
+      setVoterIndex(0)
+      setVoteTarget('')
+      return
+    }
+
+    const caughtIds = caughtImpostors(finalVotes, players)
+    const groupWon = groupWins(finalVotes, players, settings.catchAll)
+    const result: Outcome = {
+      winner: groupWon ? 'group' : 'impostor',
+      votes: finalVotes,
+      caughtIds,
+      reason: 'vote'
+    }
+    setOutcome(result)
+
+    if (groupWon && settings.finalGuess) {
+      const firstCaught = players.find(player => caughtIds.includes(player.id))
+      if (firstCaught) setGuessPlayerId(firstCaught.id)
+    }
+    setScreen('results')
   }
+
+  function submitVote() {
+    if (!currentVoter || !voteTarget) return
+    if (voteTarget === currentVoter.id) {
+      setError(t.selfVote)
+      return
+    }
+    if (revoteIds && !revoteIds.includes(voteTarget)) return
+
+    const nextVotes = [...votes, { voterId: currentVoter.id, targetId: voteTarget }]
+    setVotes(nextVotes)
+    setVoteTarget('')
+    setError('')
+
+    if (voterIndex + 1 < players.length) {
+      setVoterIndex(index => index + 1)
+    } else {
+      finishVoting(nextVotes)
+    }
+  }
+
+  function submitGuess() {
+    if (!outcome || !guessInput.trim()) return
+    const correct = guessMatches(guessInput, word)
+    setOutcome({
+      ...outcome,
+      winner: correct ? 'impostor' : 'group',
+      reason: correct ? 'correct-guess' : 'wrong-guess'
+    })
+    setGuessInput('')
+  }
+
+  function playAgain() {
+    setPlayers([])
+    setWord('')
+    setVotes([])
+    setOutcome(null)
+    setError('')
+    setScreen('setup')
+  }
+
+  const cluePlayerIndex =
+    players.length > 0 ? (startingIndex + turnIndex) % players.length : 0
+  const caughtPlayers = outcome
+    ? players.filter(player => outcome.caughtIds.includes(player.id))
+    : []
+  const uncaughtPlayers = outcome
+    ? players.filter(player => player.impostor && !outcome.caughtIds.includes(player.id))
+    : []
 
   return (
-    <main className="app">
-      <nav className="navbar">
-        <button className="logo" onClick={() => setScreen('home')}>
+    <main className="app-shell">
+      <header className="topbar">
+        <button className="brand" type="button" onClick={() => setScreen('home')} aria-label="Bluffly home">
           BLUFFLY<span>.</span>
         </button>
-        <div className="nav-tag">THE PARTY GAME</div>
-      </nav>
+        <label className="language-control">
+          <span>{t.language}</span>
+          <select
+            value={settings.language}
+            aria-label={t.language}
+            onChange={event => changeLanguage(event.target.value as Language)}
+          >
+            <option value="en">English</option>
+            <option value="fi">Suomi</option>
+          </select>
+        </label>
+      </header>
 
       {screen === 'home' && (
-        <section className="hero">
-          <div className="eyebrow">
-            <span className="dot" />
-            THE ULTIMATE SOCIAL DEDUCTION GAME
-          </div>
-
-          <h1>
-            TRUST NO ONE.
-            <br />
-            <span>SPOT THE IMPOSTOR.</span>
-          </h1>
-
-          <p className="description">
-            One secret word. One hidden impostor.
-            Everyone has something to hide.
-          </p>
-
-          <div className="game-card">
-            <div className="card-label">THE PARTY GAME</div>
-            <h2>Gather your crew.</h2>
-            <p>How many players are joining?</p>
-
-            <div className="player-counter">
-              <button type="button" onClick={() => updatePlayers(players - 1)}>−</button>
-              <div className="player-number">
-                <strong>{players}</strong>
-                <span>PLAYERS</span>
-              </div>
-              <button type="button" onClick={() => updatePlayers(players + 1)}>+</button>
-            </div>
-
-            <button type="button" className="play-button" onClick={() => setScreen('settings')}>
-              LET'S PLAY <span>→</span>
+        <section className="home-screen screen-enter">
+          <div className="eyebrow"><span />{t.homeEyebrow}</div>
+          <h1>{t.homeTitle}<br /><span className="gradient-text">{t.homeAccent}</span></h1>
+          <p className="intro">{t.homeIntro}</p>
+          <div className="panel home-panel">
+            <div className="brand-symbol" aria-hidden="true">◈</div>
+            <div className="home-facts">{t.facts}</div>
+            <button className="primary-button" type="button" onClick={() => setScreen('setup')}>
+              {t.play}<span aria-hidden="true">→</span>
             </button>
-
-            <div className="card-footer">
-              3–10 PLAYERS <span>·</span> ONE PHONE <span>·</span> FREE
-            </div>
           </div>
-
-          <div className="bottom-note">MADE FOR FRIENDS. BUILT FOR CHAOS.</div>
+          <div className="panel how-panel">
+            <h2>{t.how}</h2>
+            <ol><li>{t.step1}</li><li>{t.step2}</li><li>{t.step3}</li></ol>
+          </div>
+          <footer>{t.footer} · <a href="https://bluffly.live/">bluffly.live</a></footer>
         </section>
       )}
 
-      {screen === 'settings' && (
-        <section className="settings-section">
-          <button type="button" className="back-button" onClick={() => setScreen('home')}>
-            ← BACK
-          </button>
-
-          <div className="eyebrow">
-            <span className="dot" /> GAME SETUP
-          </div>
-
-          <h1>BUILD YOUR <span>GAME.</span></h1>
-
-          <div className="game-card settings-card">
-            <h2>Players</h2>
-
-            <div className="player-counter">
-              <button type="button" onClick={() => updatePlayers(players - 1)}>−</button>
-              <div className="player-number">
-                <strong>{players}</strong>
-                <span>PLAYERS</span>
+      {screen === 'setup' && (
+        <section className="content-screen screen-enter">
+          <button className="back-button" type="button" onClick={() => setScreen('home')}>{t.back}</button>
+          <div className="eyebrow"><span />{t.setup}</div>
+          <h1 className="screen-title">{t.setup}</h1>
+          <div className="panel setup-panel">
+            <div className="field">
+              <label>{t.players}</label>
+              <div className="counter">
+                <button type="button" aria-label={t.remove} disabled={settings.playerCount <= 3} onClick={() => setCount(settings.playerCount - 1)}>−</button>
+                <strong>{settings.playerCount}</strong>
+                <button type="button" aria-label={t.add} disabled={settings.playerCount >= 10} onClick={() => setCount(settings.playerCount + 1)}>+</button>
               </div>
-              <button type="button" onClick={() => updatePlayers(players + 1)}>+</button>
             </div>
 
-            <div className="setting-group">
-              <label>PLAYER NAMES</label>
-              {names.slice(0, players).map((name, index) => (
-                <input
-                  key={index}
-                  value={name}
-                  maxLength={18}
-                  onChange={event => {
-                    const updated = [...names]
-                    updated[index] = event.target.value
-                    setNames(updated)
-                  }}
-                  placeholder={`Player ${index + 1}`}
-                />
-              ))}
-            </div>
-
-            <div className="setting-group">
-              <label>NUMBER OF IMPOSTORS</label>
-              <select
-                value={impostors}
-                onChange={event => setImpostors(Number(event.target.value))}
-              >
-                {Array.from({ length: Math.min(3, players - 1) }, (_, i) => i + 1)
-                  .map(number => (
-                    <option key={number} value={number}>
-                      {number} impostor{number > 1 ? 's' : ''}
-                    </option>
-                  ))}
-              </select>
-            </div>
-
-            <div className="setting-group">
-              <label>LANGUAGE / KIELI</label>
-              <select
-                value={language}
-                onChange={event => changeLanguage(event.target.value as Language)}
-              >
-                <option value="en">English</option>
-                <option value="fi">Suomi</option>
-              </select>
-            </div>
-
-            <div className="setting-group">
-              <label>WORD CATEGORY / SANAKATEGORIA</label>
-              <select value={category} onChange={event => setCategory(event.target.value)}>
-                {Object.keys(WORDS[language]).map(item => (
-                  <option key={item} value={item}>{item}</option>
+            <div className="field">
+              <label>{t.names}</label>
+              <div className="name-list">
+                {settings.names.slice(0, settings.playerCount).map((name, index) => (
+                  <input
+                    key={index}
+                    value={name}
+                    maxLength={20}
+                    aria-label={`${t.names} ${index + 1}`}
+                    onChange={event => setName(index, event.target.value)}
+                  />
                 ))}
-              </select>
+              </div>
             </div>
 
-            <div className="setting-group">
-              <label>DIFFICULTY / VAIKEUSTASO</label>
+            <div className="field">
+              <label htmlFor="mode">{t.mode}</label>
+              <select id="mode" value={settings.mode} onChange={event => updateSettings({ mode: event.target.value as GameMode })}>
+                <option value="classic">{t.classic}</option>
+                <option value="double">{t.double}</option>
+                <option value="hard">{t.hardMode}</option>
+                <option value="sudden">{t.sudden}</option>
+                <option value="mystery">{t.mystery}</option>
+                <option value="extra">{t.extra}</option>
+                <option value="custom">{t.custom}</option>
+              </select>
+              <small>{t[`${settings.mode}Help`]}</small>
+            </div>
+
+            <div className="field">
+              <label htmlFor="impostors">{t.impostors}</label>
               <select
-                value={difficulty}
-                onChange={event => setDifficulty(event.target.value as Difficulty)}
+                id="impostors"
+                value={settings.impostorCount}
+                disabled={settings.mode === 'double'}
+                onChange={event => updateSettings({ impostorCount: Number(event.target.value) })}
               >
-                {(['easy', 'medium', 'hard'] as Difficulty[]).map(level => (
-                  <option key={level} value={level}>
-                    {DIFFICULTY_LABELS[language][level]}
+                {Array.from({ length: Math.min(3, settings.playerCount - 1) }, (_, index) => index + 1).map(count => (
+                  <option value={count} key={count}>
+                    {count} {settings.language === 'fi'
+                      ? count === 1 ? 'huijari' : 'huijaria'
+                      : count === 1 ? 'impostor' : 'impostors'}
                   </option>
                 ))}
               </select>
             </div>
 
-            <button type="button" className="play-button" onClick={startGame}>
-              DEAL THE ROLES →
-            </button>
+            <div className="field">
+              <label htmlFor="category">{t.category}</label>
+              <select
+                id="category"
+                value={settings.category}
+                disabled={settings.mode === 'mystery'}
+                onChange={event => updateSettings({ category: event.target.value as Category })}
+              >
+                {Object.entries(labels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="difficulty">{t.difficulty}</label>
+              <select
+                id="difficulty"
+                value={settings.difficulty}
+                disabled={settings.mode === 'hard'}
+                onChange={event => updateSettings({ difficulty: event.target.value as Difficulty })}
+              >
+                <option value="easy">{t.easy}</option>
+                <option value="medium">{t.medium}</option>
+                <option value="hard">{t.hard}</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="rounds">{t.rounds}</label>
+              <select
+                id="rounds"
+                value={settings.rounds}
+                disabled={settings.mode === 'hard' || settings.mode === 'sudden'}
+                onChange={event => updateSettings({ rounds: Number(event.target.value) })}
+              >
+                {[1, 2, 3].map(round => <option value={round} key={round}>{round}</option>)}
+              </select>
+              <small>{t.roundsHelp}</small>
+            </div>
+
+            <div className="field">
+              <label htmlFor="voting">{t.voting}</label>
+              <select
+                id="voting"
+                value={settings.secretVoting ? 'secret' : 'open'}
+                onChange={event => updateSettings({ secretVoting: event.target.value === 'secret' })}
+              >
+                <option value="secret">{t.secret}</option>
+                <option value="open">{t.open}</option>
+              </select>
+              <small>{settings.secretVoting ? t.secretHelp : t.openHelp}</small>
+            </div>
+
+            <div className="field">
+              <label htmlFor="win-rule">{t.winRule}</label>
+              <select
+                id="win-rule"
+                value={settings.catchAll ? 'all' : 'any'}
+                onChange={event => updateSettings({ catchAll: event.target.value === 'all' })}
+              >
+                <option value="any">{t.catchAny}</option>
+                <option value="all">{t.catchAll}</option>
+              </select>
+            </div>
+
+            <label className="check-row">
+              <input type="checkbox" checked={settings.finalGuess} onChange={event => updateSettings({ finalGuess: event.target.checked })} />
+              <span><strong>{t.finalGuess}</strong><small>{t.guessHelp}</small></span>
+            </label>
+
+            {error && <p className="error-message" role="alert">{error}</p>}
+            <button className="primary-button" type="button" disabled={busy} onClick={startGame}>{t.start}</button>
+            <p className="storage-note">{t.saved}</p>
           </div>
         </section>
       )}
 
-      {screen === 'roles' && currentPlayer && (
-        <section className="settings-section">
-          <div className="eyebrow">
-            <span className="dot" /> SECRET ROLE DISTRIBUTION
-          </div>
-
-          <h1>PASS THE <span>PHONE.</span></h1>
-
-          <div className="game-card role-card">
-            <div className="card-label">
-              PLAYER {roleIndex + 1} OF {roles.length}
+      {screen === 'roles' && currentRole && (
+        <section className="content-screen screen-enter">
+          <div className="eyebrow"><span />{t.roleDistribution}</div>
+          <h1 className="screen-title">{t.pass}</h1>
+          <div className="panel game-panel">
+            <div className="card-kicker">{t.player} {roleIndex + 1} / {players.length}</div>
+            <div className="progress-track">
+              {players.map((player, index) => <span className={index <= roleIndex ? 'filled' : ''} key={player.id} />)}
             </div>
-
-            <div className="role-progress">
-              {roles.map((_, index) => (
-                <span key={index} className={index <= roleIndex ? 'progress-active' : ''} />
-              ))}
-            </div>
-
-            {!revealed ? (
+            {!roleVisible ? (
               <>
-                <h2>Pass the phone to</h2>
-                <div className="player-name-display">{currentPlayer.name}</div>
-                <p>Make sure nobody else can see the screen.</p>
-
-                <button type="button" className="play-button" onClick={() => setRevealed(true)}>
-                  I'M READY — REVEAL MY ROLE
-                </button>
+                <div className="big-symbol" aria-hidden="true">◉</div>
+                <h2>{t.handTo}</h2>
+                <div className="player-name">{currentRole.name}</div>
+                <p>{t.private}</p>
+                <button className="primary-button" type="button" onClick={() => setRoleVisible(true)}>{t.ready}</button>
               </>
             ) : (
               <>
-                <h2>Your secret role</h2>
-
-                {currentPlayer.impostor ? (
-                  <div className="secret-reveal impostor-reveal">
-                    <div className="role-icon">🕵️</div>
-                    <div className="role-title">YOU ARE THE IMPOSTOR</div>
-                    <p>You don't know the secret word.</p>
-                    <p className="role-hint">
-                      Listen carefully. Blend in. Don't get caught.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="secret-reveal">
-                    <div className="role-icon">🔐</div>
-                    <div className="role-title">THE SECRET WORD</div>
-                    <div className="secret-word">{secretWord}</div>
-                    <p>Remember the word. Keep it secret.</p>
-                  </div>
-                )}
-
-                <button type="button" className="play-button" onClick={nextPlayer}>
-                  {roleIndex + 1 === roles.length ? 'START CLUE ROUND →' : 'HIDE & PASS PHONE →'}
+                <h2>{t.yourRole}</h2>
+                <div className={`role-reveal ${currentRole.impostor ? 'impostor-reveal' : ''}`}>
+                  <div className="role-emoji" aria-hidden="true">{currentRole.impostor ? '🕵️' : '🔐'}</div>
+                  {currentRole.impostor
+                    ? <><strong>{t.impostor}</strong><p>{t.noWord}</p><small>{t.impostorTip}</small></>
+                    : <><span className="card-kicker">{t.secretWord}</span><strong className="secret-word">{word}</strong><p>{t.remember}</p></>}
+                </div>
+                <button className="primary-button" type="button" onClick={passRole}>
+                  {roleIndex + 1 === players.length ? t.startClues : t.hidePass}
                 </button>
               </>
             )}
-
-            <div className="card-footer">KEEP YOUR ROLE SECRET</div>
+            <div className="privacy-note">{t.keepSecret}</div>
           </div>
         </section>
       )}
 
-      {screen === 'clues' && (
-        <section className="settings-section">
-          <div className="eyebrow"><span className="dot" /> ROUND 1</div>
-          <h1>TIME FOR <span>CLUES.</span></h1>
+      {screen === 'clues' && players.length > 0 && (
+        <section className="content-screen screen-enter">
+          <div className="eyebrow"><span />{t.round} {roundIndex + 1} / {actualRounds}</div>
+          <h1 className="screen-title">{t.clueTitle}</h1>
+          <div className="panel game-panel">
+            <div className="big-symbol" aria-hidden="true">✦</div>
+            <p>{t.clueInstructions}</p>
+            {settings.mode === 'mystery' && <span className="category-chip">{t.categoryHidden}</span>}
+            {settings.mode !== 'mystery' && <span className="category-chip">{t.categoryLabel}: {labels[secretCategory]}</span>}
+            <div className="turn-card">
+              <span>{t.turn}</span>
+              <strong>{players[cluePlayerIndex]?.name}</strong>
+            </div>
+            <div className="player-order">
+              {players.map((_, offset) => {
+                const index = (startingIndex + offset) % players.length
+                const player = players[index]
+                const current = offset === turnIndex
+                return (
+                  <div className={`player-row ${current ? 'is-current' : ''}`} key={player.id}>
+                    <span className="player-number">{offset + 1}</span>
+                    <strong>{player.name}</strong>
+                    {current && <span className="turn-badge">{t.turn}</span>}
+                  </div>
+                )
+              })}
+            </div>
+            <button className="primary-button" type="button" onClick={nextClueTurn}>
+              {turnIndex + 1 < players.length ? t.next : roundIndex + 1 < actualRounds ? t.nextRound : t.goVote}
+            </button>
+          </div>
+        </section>
+      )}
 
-          <div className="game-card">
-            <div className="role-icon">💬</div>
-            <h2>Everyone takes a turn.</h2>
-            <p>Go around the circle. Each player says exactly one word related to the secret word.</p>
-            {starterPlayer && (
-              <p className="role-hint">
-                Starting player: <strong>{starterPlayer.name}</strong>
-              </p>
+      {screen === 'vote' && currentVoter && (
+        <section className="content-screen screen-enter">
+          <div className="eyebrow"><span />{revoteIds ? t.tie : t.vote}</div>
+          <h1 className="screen-title">{t.voteTitle}</h1>
+          <div className="panel game-panel">
+            {revoteIds && (
+              <div className="tie-notice">
+                <strong>{t.tie}</strong>
+                <p>{t.tieHelp}</p>
+                <div>{players.filter(player => revoteIds.includes(player.id)).map(player => player.name).join(' · ')}</div>
+              </div>
             )}
-
-            <div className="clue-player-list">
-              {roles.map((player, index) => (
-                <div
-                  className={`clue-player ${index === starterIndex ? 'starter-player' : ''}`}
-                  key={index}
-                >
-                  <span>{index + 1}</span>
-                  <strong>{player.name}</strong>
-                  {index === starterIndex && <span className="starter-badge">STARTS</span>}
-                </div>
-              ))}
+            <div className="big-symbol" aria-hidden="true">◎</div>
+            <p>{t.voteInstructions}</p>
+            <div className="vote-turn">
+              <span>{settings.secretVoting ? t.passTo : t.voter}</span>
+              <strong>{currentVoter.name}</strong>
+              {settings.secretVoting && <small>{t.private}</small>}
             </div>
-
-            <button type="button" className="play-button" onClick={() => setScreen('vote')}>
-              EVERYONE GAVE A CLUE →
+            <div className="field">
+              <label htmlFor="vote-target">{t.select}</label>
+              <select id="vote-target" value={voteTarget} onChange={event => setVoteTarget(event.target.value)}>
+                <option value="">{t.select}</option>
+                {players.filter(player => player.id !== currentVoter.id)
+                  .filter(player => !revoteIds || revoteIds.includes(player.id))
+                  .map(player => <option value={player.id} key={player.id}>{player.name}</option>)}
+              </select>
+            </div>
+            {settings.secretVoting
+              ? <p className="storage-note">{t.votesHidden}</p>
+              : votes.length > 0 && (
+                <div className="open-vote-list" aria-live="polite">
+                  {votes.map(vote => (
+                    <div className="player-row" key={vote.voterId}>
+                      <strong>{players.find(player => player.id === vote.voterId)?.name}</strong>
+                      <span>→</span>
+                      <strong>{players.find(player => player.id === vote.targetId)?.name}</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
+            {error && <p className="error-message" role="alert">{error}</p>}
+            <button className="primary-button" type="button" disabled={!voteTarget} onClick={submitVote}>
+              {voterIndex + 1 === players.length ? revoteIds ? t.revote : t.revealVotes : t.submit}
             </button>
           </div>
         </section>
       )}
 
-      {screen === 'vote' && (
-        <section className="settings-section">
-          <div className="eyebrow"><span className="dot" /> THE FINAL VOTE</div>
-          <h1>WHO IS <span>THE IMPOSTOR?</span></h1>
-
-          <div className="game-card vote-card">
-            <div className="role-icon">👀</div>
-            <div className="card-label">EVERYONE READY?</div>
-            <h2>Point at the suspect!</h2>
-
-            <div className="countdown">
-              <span>3</span>
-              <span>2</span>
-              <span>1</span>
+      {screen === 'results' && outcome && (
+        <section className="content-screen screen-enter">
+          <div className="eyebrow"><span />{t.results}</div>
+          <h1 className="screen-title">{outcome.winner === 'group' ? t.groupWins : t.impostorsWin}</h1>
+          {outcome.reason === 'vote' && outcome.winner === 'group' && settings.finalGuess && caughtPlayers.length > 0 ? (
+            <div className="panel game-panel">
+              <div className="big-symbol" aria-hidden="true">🕵️</div>
+              <h2>{t.guessTitle}</h2>
+              <p>{t.guessPass}</p>
+              <div className="field">
+                <label htmlFor="guess-player">{t.passTo}</label>
+                <select id="guess-player" value={guessPlayerId} onChange={event => setGuessPlayerId(event.target.value)}>
+                  {caughtPlayers.map(player => <option value={player.id} key={player.id}>{player.name}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="guess-input">{t.guessLabel}</label>
+                <input id="guess-input" value={guessInput} maxLength={80} onChange={event => setGuessInput(event.target.value)} />
+              </div>
+              <button className="primary-button" type="button" disabled={!guessInput.trim()} onClick={submitGuess}>{t.lockGuess}</button>
+              <button className="secondary-button" type="button" onClick={() => setOutcome({ ...outcome, reason: 'wrong-guess' })}>{t.again}</button>
             </div>
+          ) : (
+            <div className="panel game-panel">
+              <div className="big-symbol" aria-hidden="true">{outcome.winner === 'group' ? '✦' : '🕵️'}</div>
+              {outcome.reason === 'correct-guess' && <p>{t.correct}</p>}
+              {outcome.reason === 'wrong-guess' && <p>{t.wrong}</p>}
+              <p>{t.wordWas}</p>
+              <div className="secret-word">{word}</div>
 
-            <div className="point-text">POINT!</div>
-
-            <p>Everyone points at the person they think is the impostor. No phones. No hesitation.</p>
-
-            <div className="setting-group">
-              <label>WHAT WAS THE RESULT?</label>
-              <button
-                type="button"
-                className="play-button"
-                onClick={() => {
-                  setGameOutcome('caught')
-                  setScreen('result')
-                }}
-              >
-                WE CAUGHT THE IMPOSTOR ✓
-              </button>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => {
-                  setGameOutcome('escaped')
-                  setScreen('result')
-                }}
-              >
-                THE IMPOSTOR ESCAPED →
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {screen === 'result' && (
-        <section className="settings-section">
-          <div className="eyebrow"><span className="dot" /> GAME OVER</div>
-          <h1>THE TRUTH <span>IS OUT.</span></h1>
-
-          <div className="game-card result-card">
-            <div className="role-icon">{gameOutcome === 'caught' ? '🎉' : '🕵️'}</div>
-            <div className="card-label">THE RESULT</div>
-
-            <h2>{gameOutcome === 'caught' ? 'The group wins!' : 'The impostor wins!'}</h2>
-
-            <p>
-              {gameOutcome === 'caught'
-                ? 'Great teamwork. You found the impostor!'
-                : 'The impostor fooled everyone. Better luck next time!'}
-            </p>
-
-            <div className="setting-group">
-              <label>THE IMPOSTOR{impostorPlayers.length > 1 ? 'S' : ''}</label>
-              {impostorPlayers.map((player, index) => (
-                <div className="revealed-player" key={index}>
-                  <span>🕵️</span>
-                  <strong>{player.name}</strong>
-                  <span className="impostor-tag">IMPOSTOR</span>
+              {caughtPlayers.length > 0 && (
+                <div className="result-group">
+                  <h2>{t.caught}</h2>
+                  {caughtPlayers.map(player => <div className="player-row impostor-row" key={player.id}><span>🕵️</span><strong>{player.name}</strong></div>)}
                 </div>
-              ))}
+              )}
+              {uncaughtPlayers.length > 0 && (
+                <div className="result-group">
+                  <h2>{t.uncaught}</h2>
+                  {uncaughtPlayers.map(player => <div className="player-row" key={player.id}><span>🕵️</span><strong>{player.name}</strong></div>)}
+                </div>
+              )}
+              <div className="result-group">
+                <h2>{t.vote}</h2>
+                {[...voteCounts(outcome.votes).entries()].map(([id, count]) => (
+                  <div className="player-row" key={id}>
+                    <strong>{players.find(player => player.id === id)?.name}</strong><span>{count}</span>
+                  </div>
+                ))}
+              </div>
+              <button className="primary-button" type="button" onClick={playAgain}>{t.again}</button>
+              <button className="secondary-button" type="button" onClick={() => setScreen('home')}>{t.home}</button>
             </div>
-
-            <div className="setting-group">
-              <label>THE SECRET WORD</label>
-              <div className="secret-word">{secretWord}</div>
-            </div>
-
-            <button type="button" className="play-button" onClick={playAgain}>
-              PLAY AGAIN ↻
-            </button>
-
-            <button type="button" className="secondary-button" onClick={() => setScreen('home')}>
-              BACK TO HOME
-            </button>
-          </div>
+          )}
         </section>
       )}
     </main>
