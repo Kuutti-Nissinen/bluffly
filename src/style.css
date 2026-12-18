@@ -184,11 +184,9 @@ h1 {
 }
 
 .gradient-text {
-  color: var(--cyan);
-  background: linear-gradient(100deg, #F9FAFB, #8B5CF6 55%, #22D3EE);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #F9FAFB;
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 
 .intro {
