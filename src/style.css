@@ -615,3 +615,38 @@ h1 span {
     transition-duration: .01ms !important;
   }
 }
+
+
+.vote-option {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.vote-option:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.vote-option.vote-selected {
+  border-color: #a78bfa;
+  background: #392653;
+  box-shadow: 0 0 20px rgba(167,139,250,.2);
+}
+
+.vote-option small {
+  margin-left: auto;
+  color: #a78bfa;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.play-button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
+
