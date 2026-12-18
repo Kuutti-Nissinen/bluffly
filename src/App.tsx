@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 
 type Screen = 'home' | 'settings' | 'roles' | 'clues' | 'vote' | 'result'
@@ -41,6 +40,21 @@ const WORDS: Record<string, string[]> = {
   ]
 }
 
+function pickWordWithoutImmediateRepeat(category: string, usedWords: string[]): {
+  word: string
+  nextUsedWords: string[]
+} {
+  const pool = WORDS[category] || WORDS.Everything
+  const available = pool.filter(item => !usedWords.includes(item))
+  const source = available.length > 0 ? available : pool
+  const word = source[Math.floor(Math.random() * source.length)]
+
+  const updatedUsed =
+    available.length > 0 ? [...usedWords, word] : [word]
+
+  return { word, nextUsedWords: updatedUsed }
+}
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [players, setPlayers] = useState(5)
@@ -51,12 +65,15 @@ export default function App() {
   const [category, setCategory] = useState('Everything')
   const [roles, setRoles] = useState<Player[]>([])
   const [secretWord, setSecretWord] = useState('')
+  const [usedWords, setUsedWords] = useState<string[]>([])
+  const [starterIndex, setStarterIndex] = useState(0)
   const [roleIndex, setRoleIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [gameOutcome, setGameOutcome] = useState<'caught' | 'escaped' | null>(null)
 
   const currentPlayer = roles[roleIndex]
   const impostorPlayers = roles.filter(player => player.impostor)
+  const starterPlayer = roles[starterIndex]
 
   function updatePlayers(amount: number) {
     const next = Math.max(3, Math.min(10, amount))
@@ -69,20 +86,23 @@ export default function App() {
       (name, i) => name.trim() || `Player ${i + 1}`
     )
 
-    const shuffled = selectedNames
-      .map(name => ({ name, sort: Math.random() }))
-      .sort((a, b) => a.sort - b.sort)
+    const impostorIndices = new Set<number>()
+    while (impostorIndices.size < Math.min(impostors, selectedNames.length - 1)) {
+      impostorIndices.add(Math.floor(Math.random() * selectedNames.length))
+    }
 
-    const selectedRoles = shuffled.map((player, index) => ({
-      name: player.name,
-      impostor: index < impostors
+    const assignedRoles: Player[] = selectedNames.map((name, index) => ({
+      name,
+      impostor: impostorIndices.has(index)
     }))
 
-    const words = WORDS[category] || WORDS.Everything
-    const word = words[Math.floor(Math.random() * words.length)]
+    const { word, nextUsedWords } = pickWordWithoutImmediateRepeat(category, usedWords)
+    const randomStarter = Math.floor(Math.random() * assignedRoles.length)
 
-    setRoles(selectedRoles)
+    setRoles(assignedRoles)
     setSecretWord(word)
+    setUsedWords(nextUsedWords)
+    setStarterIndex(randomStarter)
     setRoleIndex(0)
     setRevealed(false)
     setGameOutcome(null)
@@ -135,15 +155,15 @@ export default function App() {
             <p>How many players are joining?</p>
 
             <div className="player-counter">
-              <button onClick={() => updatePlayers(players - 1)}>−</button>
+              <button type="button" onClick={() => updatePlayers(players - 1)}>−</button>
               <div className="player-number">
                 <strong>{players}</strong>
                 <span>PLAYERS</span>
               </div>
-              <button onClick={() => updatePlayers(players + 1)}>+</button>
+              <button type="button" onClick={() => updatePlayers(players + 1)}>+</button>
             </div>
 
-            <button className="play-button" onClick={() => setScreen('settings')}>
+            <button type="button" className="play-button" onClick={() => setScreen('settings')}>
               LET'S PLAY <span>→</span>
             </button>
 
@@ -158,7 +178,7 @@ export default function App() {
 
       {screen === 'settings' && (
         <section className="settings-section">
-          <button className="back-button" onClick={() => setScreen('home')}>
+          <button type="button" className="back-button" onClick={() => setScreen('home')}>
             ← BACK
           </button>
 
@@ -172,12 +192,12 @@ export default function App() {
             <h2>Players</h2>
 
             <div className="player-counter">
-              <button onClick={() => updatePlayers(players - 1)}>−</button>
+              <button type="button" onClick={() => updatePlayers(players - 1)}>−</button>
               <div className="player-number">
                 <strong>{players}</strong>
                 <span>PLAYERS</span>
               </div>
-              <button onClick={() => updatePlayers(players + 1)}>+</button>
+              <button type="button" onClick={() => updatePlayers(players + 1)}>+</button>
             </div>
 
             <div className="setting-group">
@@ -216,12 +236,12 @@ export default function App() {
               <label>WORD CATEGORY</label>
               <select value={category} onChange={event => setCategory(event.target.value)}>
                 {Object.keys(WORDS).map(item => (
-                  <option key={item}>{item}</option>
+                  <option key={item} value={item}>{item}</option>
                 ))}
               </select>
             </div>
 
-            <button className="play-button" onClick={startGame}>
+            <button type="button" className="play-button" onClick={startGame}>
               DEAL THE ROLES →
             </button>
           </div>
@@ -253,7 +273,7 @@ export default function App() {
                 <div className="player-name-display">{currentPlayer.name}</div>
                 <p>Make sure nobody else can see the screen.</p>
 
-                <button className="play-button" onClick={() => setRevealed(true)}>
+                <button type="button" className="play-button" onClick={() => setRevealed(true)}>
                   I'M READY — REVEAL MY ROLE
                 </button>
               </>
@@ -279,7 +299,7 @@ export default function App() {
                   </div>
                 )}
 
-                <button className="play-button" onClick={nextPlayer}>
+                <button type="button" className="play-button" onClick={nextPlayer}>
                   {roleIndex + 1 === roles.length ? 'START CLUE ROUND →' : 'HIDE & PASS PHONE →'}
                 </button>
               </>
@@ -299,18 +319,26 @@ export default function App() {
             <div className="role-icon">💬</div>
             <h2>Everyone takes a turn.</h2>
             <p>Go around the circle. Each player says exactly one word related to the secret word.</p>
-            <p className="role-hint">Don't make it too obvious. Don't make it too vague.</p>
+            {starterPlayer && (
+              <p className="role-hint">
+                Starting player: <strong>{starterPlayer.name}</strong>
+              </p>
+            )}
 
             <div className="clue-player-list">
               {roles.map((player, index) => (
-                <div className="clue-player" key={index}>
+                <div
+                  className={`clue-player ${index === starterIndex ? 'starter-player' : ''}`}
+                  key={index}
+                >
                   <span>{index + 1}</span>
                   <strong>{player.name}</strong>
+                  {index === starterIndex && <span className="starter-badge">STARTS</span>}
                 </div>
               ))}
             </div>
 
-            <button className="play-button" onClick={() => setScreen('vote')}>
+            <button type="button" className="play-button" onClick={() => setScreen('vote')}>
               EVERYONE GAVE A CLUE →
             </button>
           </div>
@@ -339,16 +367,24 @@ export default function App() {
 
             <div className="setting-group">
               <label>WHAT WAS THE RESULT?</label>
-              <button className="play-button" onClick={() => {
-                setGameOutcome('caught')
-                setScreen('result')
-              }}>
+              <button
+                type="button"
+                className="play-button"
+                onClick={() => {
+                  setGameOutcome('caught')
+                  setScreen('result')
+                }}
+              >
                 WE CAUGHT THE IMPOSTOR ✓
               </button>
-              <button className="secondary-button" onClick={() => {
-                setGameOutcome('escaped')
-                setScreen('result')
-              }}>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  setGameOutcome('escaped')
+                  setScreen('result')
+                }}
+              >
                 THE IMPOSTOR ESCAPED →
               </button>
             </div>
@@ -389,11 +425,11 @@ export default function App() {
               <div className="secret-word">{secretWord}</div>
             </div>
 
-            <button className="play-button" onClick={playAgain}>
+            <button type="button" className="play-button" onClick={playAgain}>
               PLAY AGAIN ↻
             </button>
 
-            <button className="secondary-button" onClick={() => setScreen('home')}>
+            <button type="button" className="secondary-button" onClick={() => setScreen('home')}>
               BACK TO HOME
             </button>
           </div>
