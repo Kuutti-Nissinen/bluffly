@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root {
@@ -16,7 +15,7 @@
   --border: rgba(167,139,250,.16);
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
 }
 
@@ -439,7 +438,12 @@ h1 span {
   color: #e9e2f5;
 }
 
-.clue-player span {
+.clue-player.starter-player {
+  border-color: #a78bfa;
+  background: #241938;
+}
+
+.clue-player span:first-child {
   display: grid;
   place-items: center;
   width: 27px;
@@ -452,7 +456,19 @@ h1 span {
 }
 
 .clue-player strong {
+  flex: 1;
+  text-align: left;
   font-size: 13px;
+}
+
+.starter-badge {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(167, 139, 250, 0.2);
+  color: #d8b4fe;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
 }
 
 .vote-card,
@@ -615,38 +631,3 @@ h1 span {
     transition-duration: .01ms !important;
   }
 }
-
-
-.vote-option {
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  transition: .2s ease;
-}
-
-.vote-option:disabled {
-  opacity: .35;
-  cursor: not-allowed;
-}
-
-.vote-option.vote-selected {
-  border-color: #a78bfa;
-  background: #392653;
-  box-shadow: 0 0 20px rgba(167,139,250,.2);
-}
-
-.vote-option small {
-  margin-left: auto;
-  color: #a78bfa;
-  font-size: 10px;
-  font-weight: 900;
-}
-
-.play-button:disabled {
-  opacity: .4;
-  cursor: not-allowed;
-  transform: none;
-  filter: none;
-}
-
