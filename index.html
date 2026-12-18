@@ -5,62 +5,70 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#090711" />
     <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="index, follow" />
     <meta
       name="description"
-      content="Play Bluffly free in your browser. A fast-paced single-device social deduction party game for 3–10 players by Kuutti Nissinen."
+      content="Play Bluffly free in your browser — a social deduction party game for 3–10+ players sharing one device. No sign-up or downloads required. Open-source MIT game by Kuutti Nissinen."
+    />
+    <meta
+      name="keywords"
+      content="Bluffly, social deduction game, party game, impostor game, pass and play, browser game, free party game, Kuutti Nissinen, open source game, MIT license"
     />
     <meta name="author" content="Kuutti Nissinen" />
-    <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://bluffly.live/" />
-
-    <!-- Open Graph (WhatsApp, Discord, Facebook, etc.) -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Bluffly" />
     <meta property="og:url" content="https://bluffly.live/" />
-    <meta property="og:title" content="Bluffly — Find the Impostor" />
+    <meta property="og:title" content="Bluffly — Find the Impostor | Free Party Game" />
     <meta
       property="og:description"
-      content="One secret word, one hidden impostor, and one shared phone. Free browser party game for 3–10 players."
+      content="Play Bluffly free on one shared device for 3–10+ players. No account or download needed — just open and play."
     />
-
-    <!-- Twitter / X -->
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="fi_FI" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Bluffly — Find the Impostor" />
+    <meta name="twitter:title" content="Bluffly — Find the Impostor | Free Party Game" />
     <meta
       name="twitter:description"
-      content="Free single-device social deduction party game for 3–10 players by Kuutti Nissinen."
+      content="Free single-device social deduction party game for 3–10+ players. No sign-up required."
     />
-
-    <!-- Performance hints for Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
-    <!-- Structured data for search engines -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "VideoGame",
         "name": "Bluffly",
         "url": "https://bluffly.live/",
-        "description": "A browser-based single-device social deduction party game for 3 to 10 players.",
-        "genre": ["Party game", "Social deduction"],
-        "gamePlatform": "Web browser",
+        "description": "A browser-based social deduction party game designed to be played together using a single device for 3–10+ players, with no sign-up or downloads required.",
+        "genre": ["Party Game", "Social Deduction"],
+        "gamePlatform": ["Web Browser"],
         "applicationCategory": "Game",
         "operatingSystem": "Any",
-        "isAccessibleForFree": true,
+        "inLanguage": ["en", "fi"],
+        "numberOfPlayers": {
+          "@type": "QuantitativeValue",
+          "minValue": 3,
+          "maxValue": 10
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock"
+        },
         "author": {
           "@type": "Person",
           "name": "Kuutti Nissinen",
-          "url": "https://github.com/Kuutti-Nissinen/"
+          "url": "https://github.com/kuutti-nissinen"
         },
-        "codeRepository": "https://github.com/Kuutti-Nissinen/bluffly/"
+        "license": "https://opensource.org/licenses/MIT",
+        "codeRepository": "https://github.com/Kuutti-Nissinen/bluffly"
       }
     </script>
-
-    <title>Bluffly — Find the Impostor | Free Party Game</title>
+    <title>Bluffly — Find the Impostor | Free Browser Party Game</title>
   </head>
   <body>
-    <noscript>You need JavaScript enabled to play Bluffly.</noscript>
+    <noscript>Bluffly requires JavaScript to play. / Bluffly tarvitsee JavaScriptin toimiakseen.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
