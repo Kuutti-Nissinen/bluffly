@@ -1,58 +1,335 @@
 import { useState } from 'react'
 
 type Screen = 'home' | 'settings' | 'roles' | 'clues' | 'vote' | 'result'
+type Language = 'en' | 'fi'
+type Difficulty = 'easy' | 'medium' | 'hard'
 
 type Player = {
   name: string
   impostor: boolean
 }
 
-const WORDS: Record<string, string[]> = {
-  Everything: [
-    'Airplane', 'Pizza', 'Elephant', 'Hollywood', 'Volcano',
-    'Guitar', 'Astronaut', 'Chocolate', 'Football', 'Waterfall',
-    'Penguin', 'Rollercoaster', 'Dinosaur', 'Rainbow',
-    'Submarine', 'Popcorn', 'Castle', 'Spaceship'
-  ],
-  Animals: [
-    'Elephant', 'Penguin', 'Dolphin', 'Lion', 'Giraffe',
-    'Crocodile', 'Butterfly', 'Kangaroo', 'Tiger', 'Octopus'
-  ],
-  'Food & Drinks': [
-    'Pizza', 'Chocolate', 'Hamburger', 'Sushi', 'Popcorn',
-    'Pancake', 'Ice Cream', 'Lemonade', 'Taco', 'Pasta'
-  ],
-  Places: [
-    'Hollywood', 'Paris', 'Airport', 'Hospital', 'Beach',
-    'Museum', 'School', 'Amusement Park', 'Restaurant'
-  ],
-  Objects: [
-    'Guitar', 'Umbrella', 'Backpack', 'Camera', 'Bicycle',
-    'Microwave', 'Toothbrush', 'Telephone', 'Laptop'
-  ],
-  'Movies & TV': [
-    'Titanic', 'Batman', 'Star Wars', 'Harry Potter',
-    'Jurassic Park', 'The Simpsons', 'Spider-Man'
-  ],
-  Sports: [
-    'Football', 'Basketball', 'Tennis', 'Swimming',
-    'Ice Hockey', 'Golf', 'Volleyball', 'Boxing'
-  ]
+type WordEntry = {
+  word: string
+  difficulty: Difficulty
 }
 
-function pickWordWithoutImmediateRepeat(category: string, usedWords: string[]): {
-  word: string
-  nextUsedWords: string[]
-} {
-  const pool = WORDS[category] || WORDS.Everything
-  const available = pool.filter(item => !usedWords.includes(item))
+const WORDS: Record<Language, Record<string, WordEntry[]>> = {
+  en: {
+    Everything: [
+      { word: 'Cat', difficulty: 'easy' },
+      { word: 'Dog', difficulty: 'easy' },
+      { word: 'Pizza', difficulty: 'easy' },
+      { word: 'Moon', difficulty: 'easy' },
+      { word: 'Guitar', difficulty: 'easy' },
+      { word: 'Castle', difficulty: 'easy' },
+      { word: 'Penguin', difficulty: 'easy' },
+      { word: 'Chocolate', difficulty: 'easy' },
+      { word: 'Airplane', difficulty: 'easy' },
+      { word: 'Rainbow', difficulty: 'easy' },
+      { word: 'Elephant', difficulty: 'easy' },
+      { word: 'Bicycle', difficulty: 'easy' },
+      { word: 'Popcorn', difficulty: 'easy' },
+      { word: 'Volcano', difficulty: 'easy' },
+      { word: 'Umbrella', difficulty: 'easy' },
+      { word: 'Waterfall', difficulty: 'easy' },
+      { word: 'Robot', difficulty: 'easy' },
+      { word: 'Lighthouse', difficulty: 'easy' },
+      { word: 'Dinosaur', difficulty: 'easy' },
+      { word: 'Campfire', difficulty: 'easy' },
+      { word: 'Astronaut', difficulty: 'medium' },
+      { word: 'Submarine', difficulty: 'medium' },
+      { word: 'Rollercoaster', difficulty: 'medium' },
+      { word: 'Telescope', difficulty: 'medium' },
+      { word: 'Treasure', difficulty: 'medium' },
+      { word: 'Jungle', difficulty: 'medium' },
+      { word: 'Mirage', difficulty: 'medium' },
+      { word: 'Kaleidoscope', difficulty: 'hard' },
+      { word: 'Labyrinth', difficulty: 'hard' },
+      { word: 'Eclipse', difficulty: 'hard' },
+      { word: 'Paradox', difficulty: 'hard' },
+      { word: 'Constellation', difficulty: 'hard' },
+      { word: 'Metamorphosis', difficulty: 'hard' }
+    ],
+    Animals: [
+      { word: 'Cat', difficulty: 'easy' },
+      { word: 'Dog', difficulty: 'easy' },
+      { word: 'Lion', difficulty: 'easy' },
+      { word: 'Tiger', difficulty: 'easy' },
+      { word: 'Elephant', difficulty: 'easy' },
+      { word: 'Penguin', difficulty: 'easy' },
+      { word: 'Dolphin', difficulty: 'easy' },
+      { word: 'Giraffe', difficulty: 'easy' },
+      { word: 'Kangaroo', difficulty: 'easy' },
+      { word: 'Butterfly', difficulty: 'easy' },
+      { word: 'Turtle', difficulty: 'easy' },
+      { word: 'Crocodile', difficulty: 'medium' },
+      { word: 'Flamingo', difficulty: 'medium' },
+      { word: 'Hedgehog', difficulty: 'medium' },
+      { word: 'Octopus', difficulty: 'medium' },
+      { word: 'Chameleon', difficulty: 'medium' },
+      { word: 'Platypus', difficulty: 'hard' },
+      { word: 'Axolotl', difficulty: 'hard' },
+      { word: 'Narwhal', difficulty: 'hard' },
+      { word: 'Capybara', difficulty: 'hard' }
+    ],
+    'Food & Drinks': [
+      { word: 'Pizza', difficulty: 'easy' },
+      { word: 'Pasta', difficulty: 'easy' },
+      { word: 'Taco', difficulty: 'easy' },
+      { word: 'Coffee', difficulty: 'easy' },
+      { word: 'Chocolate', difficulty: 'easy' },
+      { word: 'Pancake', difficulty: 'easy' },
+      { word: 'Popcorn', difficulty: 'easy' },
+      { word: 'Sandwich', difficulty: 'easy' },
+      { word: 'Hamburger', difficulty: 'easy' },
+      { word: 'Watermelon', difficulty: 'medium' },
+      { word: 'Lemonade', difficulty: 'medium' },
+      { word: 'Croissant', difficulty: 'medium' },
+      { word: 'Guacamole', difficulty: 'medium' },
+      { word: 'Casserole', difficulty: 'medium' },
+      { word: 'Soufflé', difficulty: 'hard' },
+      { word: 'Ratatouille', difficulty: 'hard' },
+      { word: 'Worcestershire sauce', difficulty: 'hard' }
+    ],
+    Places: [
+      { word: 'Beach', difficulty: 'easy' },
+      { word: 'School', difficulty: 'easy' },
+      { word: 'Airport', difficulty: 'easy' },
+      { word: 'Hospital', difficulty: 'easy' },
+      { word: 'Restaurant', difficulty: 'easy' },
+      { word: 'Museum', difficulty: 'easy' },
+      { word: 'Castle', difficulty: 'easy' },
+      { word: 'Library', difficulty: 'easy' },
+      { word: 'Amusement park', difficulty: 'medium' },
+      { word: 'Train station', difficulty: 'medium' },
+      { word: 'Aquarium', difficulty: 'medium' },
+      { word: 'Lighthouse', difficulty: 'medium' },
+      { word: 'Observatory', difficulty: 'hard' },
+      { word: 'Monastery', difficulty: 'hard' },
+      { word: 'Archipelago', difficulty: 'hard' }
+    ],
+    Objects: [
+      { word: 'Chair', difficulty: 'easy' },
+      { word: 'Camera', difficulty: 'easy' },
+      { word: 'Umbrella', difficulty: 'easy' },
+      { word: 'Backpack', difficulty: 'easy' },
+      { word: 'Guitar', difficulty: 'easy' },
+      { word: 'Toothbrush', difficulty: 'easy' },
+      { word: 'Flashlight', difficulty: 'medium' },
+      { word: 'Telescope', difficulty: 'medium' },
+      { word: 'Compass', difficulty: 'medium' },
+      { word: 'Microwave', difficulty: 'medium' },
+      { word: 'Kaleidoscope', difficulty: 'hard' },
+      { word: 'Hourglass', difficulty: 'hard' },
+      { word: 'Periscope', difficulty: 'hard' }
+    ],
+    'Movies & TV': [
+      { word: 'Batman', difficulty: 'easy' },
+      { word: 'Titanic', difficulty: 'easy' },
+      { word: 'Shrek', difficulty: 'easy' },
+      { word: 'Frozen', difficulty: 'easy' },
+      { word: 'Toy Story', difficulty: 'easy' },
+      { word: 'The Lion King', difficulty: 'easy' },
+      { word: 'Jurassic Park', difficulty: 'medium' },
+      { word: 'Star Wars', difficulty: 'medium' },
+      { word: 'Harry Potter', difficulty: 'medium' },
+      { word: 'The Simpsons', difficulty: 'medium' },
+      { word: 'Stranger Things', difficulty: 'medium' },
+      { word: 'Inception', difficulty: 'hard' },
+      { word: 'Interstellar', difficulty: 'hard' }
+    ],
+    Sports: [
+      { word: 'Football', difficulty: 'easy' },
+      { word: 'Tennis', difficulty: 'easy' },
+      { word: 'Swimming', difficulty: 'easy' },
+      { word: 'Basketball', difficulty: 'easy' },
+      { word: 'Golf', difficulty: 'easy' },
+      { word: 'Ice hockey', difficulty: 'medium' },
+      { word: 'Volleyball', difficulty: 'medium' },
+      { word: 'Gymnastics', difficulty: 'medium' },
+      { word: 'Badminton', difficulty: 'medium' },
+      { word: 'Fencing', difficulty: 'hard' },
+      { word: 'Curling', difficulty: 'hard' },
+      { word: 'Biathlon', difficulty: 'hard' }
+    ]
+  },
+
+  fi: {
+    Kaikki: [
+      { word: 'Kissa', difficulty: 'easy' },
+      { word: 'Koira', difficulty: 'easy' },
+      { word: 'Pizza', difficulty: 'easy' },
+      { word: 'Kuu', difficulty: 'easy' },
+      { word: 'Kitara', difficulty: 'easy' },
+      { word: 'Linna', difficulty: 'easy' },
+      { word: 'Pingviini', difficulty: 'easy' },
+      { word: 'Suklaa', difficulty: 'easy' },
+      { word: 'Lentokone', difficulty: 'easy' },
+      { word: 'Sateenkaari', difficulty: 'easy' },
+      { word: 'Norsu', difficulty: 'easy' },
+      { word: 'Polkupyörä', difficulty: 'easy' },
+      { word: 'Popcorn', difficulty: 'easy' },
+      { word: 'Tulivuori', difficulty: 'easy' },
+      { word: 'Sateenvarjo', difficulty: 'easy' },
+      { word: 'Vesiputous', difficulty: 'easy' },
+      { word: 'Robotti', difficulty: 'easy' },
+      { word: 'Majakka', difficulty: 'easy' },
+      { word: 'Dinosaurus', difficulty: 'easy' },
+      { word: 'Nuotio', difficulty: 'easy' },
+      { word: 'Astronautti', difficulty: 'medium' },
+      { word: 'Sukellusvene', difficulty: 'medium' },
+      { word: 'Vuoristorata', difficulty: 'medium' },
+      { word: 'Kaukoputki', difficulty: 'medium' },
+      { word: 'Aarre', difficulty: 'medium' },
+      { word: 'Viidakko', difficulty: 'medium' },
+      { word: 'kangastus', difficulty: 'medium' },
+      { word: 'Kaleidoskooppi', difficulty: 'hard' },
+      { word: 'Labyrintti', difficulty: 'hard' },
+      { word: 'Auringonpimennys', difficulty: 'hard' },
+      { word: 'Paradoksi', difficulty: 'hard' },
+      { word: 'Tähtikuvio', difficulty: 'hard' },
+      { word: 'Muodonmuutos', difficulty: 'hard' }
+    ],
+    Eläimet: [
+      { word: 'Kissa', difficulty: 'easy' },
+      { word: 'Koira', difficulty: 'easy' },
+      { word: 'Leijona', difficulty: 'easy' },
+      { word: 'Tiikeri', difficulty: 'easy' },
+      { word: 'Norsu', difficulty: 'easy' },
+      { word: 'Pingviini', difficulty: 'easy' },
+      { word: 'Delfiini', difficulty: 'easy' },
+      { word: 'Kirahvi', difficulty: 'easy' },
+      { word: 'Kenguru', difficulty: 'easy' },
+      { word: 'Perhonen', difficulty: 'easy' },
+      { word: 'Kilpikonna', difficulty: 'easy' },
+      { word: 'Krokotiili', difficulty: 'medium' },
+      { word: 'Flamingo', difficulty: 'medium' },
+      { word: 'Siili', difficulty: 'medium' },
+      { word: 'Mustekala', difficulty: 'medium' },
+      { word: 'Kameleontti', difficulty: 'medium' },
+      { word: 'Vesinokkaeläin', difficulty: 'hard' },
+      { word: 'Aksolotli', difficulty: 'hard' },
+      { word: 'Narvaali', difficulty: 'hard' },
+      { word: 'Kapibara', difficulty: 'hard' }
+    ],
+    'Ruoka ja juoma': [
+      { word: 'Pizza', difficulty: 'easy' },
+      { word: 'Pasta', difficulty: 'easy' },
+      { word: 'Taco', difficulty: 'easy' },
+      { word: 'Kahvi', difficulty: 'easy' },
+      { word: 'Suklaa', difficulty: 'easy' },
+      { word: 'Pannukakku', difficulty: 'easy' },
+      { word: 'Popcorn', difficulty: 'easy' },
+      { word: 'Voileipä', difficulty: 'easy' },
+      { word: 'Hampurilainen', difficulty: 'easy' },
+      { word: 'Vesimeloni', difficulty: 'medium' },
+      { word: 'Limonadi', difficulty: 'medium' },
+      { word: 'Croissant', difficulty: 'medium' },
+      { word: 'Guacamole', difficulty: 'medium' },
+      { word: 'Laatikkoruoka', difficulty: 'medium' },
+      { word: 'Kohokas', difficulty: 'hard' },
+      { word: 'Ratatouille', difficulty: 'hard' },
+      { word: 'Worcestershire-kastike', difficulty: 'hard' }
+    ],
+    Paikat: [
+      { word: 'Ranta', difficulty: 'easy' },
+      { word: 'Koulu', difficulty: 'easy' },
+      { word: 'Lentokenttä', difficulty: 'easy' },
+      { word: 'Sairaala', difficulty: 'easy' },
+      { word: 'Ravintola', difficulty: 'easy' },
+      { word: 'Museo', difficulty: 'easy' },
+      { word: 'Linna', difficulty: 'easy' },
+      { word: 'Kirjasto', difficulty: 'easy' },
+      { word: 'Huvipuisto', difficulty: 'medium' },
+      { word: 'Rautatieasema', difficulty: 'medium' },
+      { word: 'Akvaario', difficulty: 'medium' },
+      { word: 'Majakka', difficulty: 'medium' },
+      { word: 'Tähtitorni', difficulty: 'hard' },
+      { word: 'Luostari', difficulty: 'hard' },
+      { word: 'Saaristo', difficulty: 'hard' }
+    ],
+    Esineet: [
+      { word: 'Tuoli', difficulty: 'easy' },
+      { word: 'Kamera', difficulty: 'easy' },
+      { word: 'Sateenvarjo', difficulty: 'easy' },
+      { word: 'Reppu', difficulty: 'easy' },
+      { word: 'Kitara', difficulty: 'easy' },
+      { word: 'Hammasharja', difficulty: 'easy' },
+      { word: 'Taskulamppu', difficulty: 'medium' },
+      { word: 'Kaukoputki', difficulty: 'medium' },
+      { word: 'Kompassi', difficulty: 'medium' },
+      { word: 'Mikroaaltouuni', difficulty: 'medium' },
+      { word: 'Kaleidoskooppi', difficulty: 'hard' },
+      { word: 'Tiimalasi', difficulty: 'hard' },
+      { word: 'Periskooppi', difficulty: 'hard' }
+    ],
+    'Elokuvat ja TV': [
+      { word: 'Batman', difficulty: 'easy' },
+      { word: 'Titanic', difficulty: 'easy' },
+      { word: 'Shrek', difficulty: 'easy' },
+      { word: 'Frozen', difficulty: 'easy' },
+      { word: 'Toy Story', difficulty: 'easy' },
+      { word: 'Leijonakuningas', difficulty: 'easy' },
+      { word: 'Jurassic Park', difficulty: 'medium' },
+      { word: 'Star Wars', difficulty: 'medium' },
+      { word: 'Harry Potter', difficulty: 'medium' },
+      { word: 'Simpsonit', difficulty: 'medium' },
+      { word: 'Stranger Things', difficulty: 'medium' },
+      { word: 'Inception', difficulty: 'hard' },
+      { word: 'Interstellar', difficulty: 'hard' }
+    ],
+    Urheilu: [
+      { word: 'Jalkapallo', difficulty: 'easy' },
+      { word: 'Tennis', difficulty: 'easy' },
+      { word: 'Uinti', difficulty: 'easy' },
+      { word: 'Koripallo', difficulty: 'easy' },
+      { word: 'Golf', difficulty: 'easy' },
+      { word: 'Jääkiekko', difficulty: 'medium' },
+      { word: 'Lentopallo', difficulty: 'medium' },
+      { word: 'Telinevoimistelu', difficulty: 'medium' },
+      { word: 'Sulkapallo', difficulty: 'medium' },
+      { word: 'Miekkailu', difficulty: 'hard' },
+      { word: 'Curling', difficulty: 'hard' },
+      { word: 'Ampumahiihto', difficulty: 'hard' }
+    ]
+  }
+}
+
+const DIFFICULTY_LABELS: Record<Language, Record<Difficulty, string>> = {
+  en: {
+    easy: 'Easy',
+    medium: 'Medium',
+    hard: 'Hard'
+  },
+  fi: {
+    easy: 'Helppo',
+    medium: 'Keskitaso',
+    hard: 'Vaikea'
+  }
+}
+
+function pickWordWithoutRepeat(
+  language: Language,
+  category: string,
+  difficulty: Difficulty,
+  usedWords: string[]
+): { word: string; nextUsedWords: string[] } {
+  const categoryWords = WORDS[language][category] ?? Object.values(WORDS[language]).flat()
+  const difficultyWords = categoryWords.filter(item => item.difficulty === difficulty)
+
+  // Jos kategoriassa ei ole kyseisen vaikeustason sanoja, käytetään kaikkia sen sanoja.
+  const pool = difficultyWords.length > 0 ? difficultyWords : categoryWords
+  const available = pool.filter(item => !usedWords.includes(item.word))
   const source = available.length > 0 ? available : pool
-  const word = source[Math.floor(Math.random() * source.length)]
+  const selected = source[Math.floor(Math.random() * source.length)]
 
-  const updatedUsed =
-    available.length > 0 ? [...usedWords, word] : [word]
-
-  return { word, nextUsedWords: updatedUsed }
+  return {
+    word: selected.word,
+    nextUsedWords: available.length > 0
+      ? [...usedWords, selected.word]
+      : [selected.word]
+  }
 }
 
 export default function App() {
@@ -62,10 +339,12 @@ export default function App() {
     Array.from({ length: 10 }, (_, i) => `Player ${i + 1}`)
   )
   const [impostors, setImpostors] = useState(1)
+  const [language, setLanguage] = useState<Language>('en')
   const [category, setCategory] = useState('Everything')
+  const [difficulty, setDifficulty] = useState<Difficulty>('easy')
   const [roles, setRoles] = useState<Player[]>([])
   const [secretWord, setSecretWord] = useState('')
-  const [usedWords, setUsedWords] = useState<string[]>([])
+  const [usedWordsByPool, setUsedWordsByPool] = useState<Record<string, string[]>>({})
   const [starterIndex, setStarterIndex] = useState(0)
   const [roleIndex, setRoleIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
@@ -96,12 +375,22 @@ export default function App() {
       impostor: impostorIndices.has(index)
     }))
 
-    const { word, nextUsedWords } = pickWordWithoutImmediateRepeat(category, usedWords)
+    const poolKey = `${language}:${category}:${difficulty}`
+    const { word, nextUsedWords } = pickWordWithoutRepeat(
+      language,
+      category,
+      difficulty,
+      usedWordsByPool[poolKey] ?? []
+    )
+
     const randomStarter = Math.floor(Math.random() * assignedRoles.length)
 
     setRoles(assignedRoles)
     setSecretWord(word)
-    setUsedWords(nextUsedWords)
+    setUsedWordsByPool(current => ({
+      ...current,
+      [poolKey]: nextUsedWords
+    }))
     setStarterIndex(randomStarter)
     setRoleIndex(0)
     setRevealed(false)
@@ -120,6 +409,11 @@ export default function App() {
 
   function playAgain() {
     startGame()
+  }
+
+  function changeLanguage(nextLanguage: Language) {
+    setLanguage(nextLanguage)
+    setCategory(nextLanguage === 'en' ? 'Everything' : 'Kaikki')
   }
 
   return (
@@ -233,10 +527,35 @@ export default function App() {
             </div>
 
             <div className="setting-group">
-              <label>WORD CATEGORY</label>
+              <label>LANGUAGE / KIELI</label>
+              <select
+                value={language}
+                onChange={event => changeLanguage(event.target.value as Language)}
+              >
+                <option value="en">English</option>
+                <option value="fi">Suomi</option>
+              </select>
+            </div>
+
+            <div className="setting-group">
+              <label>WORD CATEGORY / SANAKATEGORIA</label>
               <select value={category} onChange={event => setCategory(event.target.value)}>
-                {Object.keys(WORDS).map(item => (
+                {Object.keys(WORDS[language]).map(item => (
                   <option key={item} value={item}>{item}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="setting-group">
+              <label>DIFFICULTY / VAIKEUSTASO</label>
+              <select
+                value={difficulty}
+                onChange={event => setDifficulty(event.target.value as Difficulty)}
+              >
+                {(['easy', 'medium', 'hard'] as Difficulty[]).map(level => (
+                  <option key={level} value={level}>
+                    {DIFFICULTY_LABELS[language][level]}
+                  </option>
                 ))}
               </select>
             </div>
