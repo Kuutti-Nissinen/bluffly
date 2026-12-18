@@ -7,6 +7,7 @@ import {
   groupWins,
   guessMatches,
   randomInt,
+  recommendedImpostors,
   validateNames,
   voteCounts,
   voteLeaders,
@@ -20,6 +21,7 @@ import {
 } from './game'
 
 type Screen = 'home' | 'setup' | 'roles' | 'clues' | 'vote' | 'results'
+
 type Outcome = {
   winner: 'group' | 'impostor'
   votes: Vote[]
@@ -49,7 +51,7 @@ const translations = {
     homeAccent: 'FIND THE IMPOSTOR.',
     homeIntro: 'Everyone knows the secret word — except the impostor. Give clues, read the room, and catch the bluff.',
     play: 'START PLAYING',
-    facts: '3–10 PLAYERS · ONE SHARED DEVICE · NO ACCOUNT NEEDED',
+    facts: '3–20 PLAYERS · ONE SHARED DEVICE · NO ACCOUNT NEEDED',
     how: 'HOW TO PLAY',
     step1: 'Pass the device around. Everyone secretly checks their role.',
     step2: 'Take turns giving one clue. The impostor tries to blend in.',
@@ -62,9 +64,8 @@ const translations = {
     remove: 'Remove player',
     impostors: 'IMPOSTORS',
     category: 'CHOOSE A WORD CATEGORY',
-    categoryHint: 'Tap a category. The selected category is used for this round.',
+    categoryHint: 'Choose a category. Word counts are hidden to keep the game a surprise.',
     allCategories: 'Surprise me',
-    wordsAvailable: 'words available',
     difficulty: 'DIFFICULTY',
     easy: 'Easy',
     medium: 'Medium',
@@ -163,22 +164,21 @@ const translations = {
     homeAccent: 'LÖYDÄ HUJARI.',
     homeIntro: 'Kaikki tietävät salaisen sanan — paitsi huijari. Antakaa vihjeitä, lukekaa tilannetta ja paljastakaa bluffi.',
     play: 'ALOITA PELI',
-    facts: '3–10 PELAAJAA · YKSI YHTEINEN LAITE · EI TILIÄ',
+    facts: '3–20 PELAAJAA · YKSI YHTEINEN LAITE · EI TILIÄ',
     how: 'NÄIN PELATAAN',
     step1: 'Kierrättäkää laitetta. Jokainen tarkistaa oman roolinsa salassa.',
     step2: 'Antakaa vuorotellen yksi vihje. Huijari yrittää sulautua joukkoon.',
     step3: 'Äänestäkää epäiltyä huijaria ja paljastakaa totuus.',
     setup: 'PELIASETUKSET',
     back: '← TAKAISIN',
-    players: 'PELAAJAA',
+    players: 'PELAAJAMÄÄRÄ',
     names: 'PELAAJIEN NIMET',
     add: 'Lisää pelaaja',
     remove: 'Vähennä pelaajaa',
     impostors: 'HUJAREITA',
     category: 'VALITSE SANAKATEGORIA',
-    categoryHint: 'Napauta kategoriaa. Valittua kategoriaa käytetään tässä pelissä.',
+    categoryHint: 'Valitse kategoria. Sanamäärät on piilotettu yllätyksen säilyttämiseksi.',
     allCategories: 'Yllätä minut',
-    wordsAvailable: 'sanaa valittavissa',
     difficulty: 'VAIKEUSTASO',
     easy: 'Helppo',
     medium: 'Keskitaso',
@@ -295,6 +295,7 @@ function detectLanguage(): Language {
   } catch {
     // Use browser language if storage is unavailable.
   }
+
   return navigator.language?.toLowerCase().startsWith('fi') ? 'fi' : 'en'
 }
 
@@ -302,7 +303,7 @@ function defaults(): Settings {
   return {
     language: detectLanguage(),
     playerCount: 5,
-    names: Array.from({ length: 10 }, (_, index) => `Player ${index + 1}`),
+    names: Array.from({ length: 20 }, (_, index) => `Player ${index + 1}`),
     impostorCount: 1,
     category: 'all',
     difficulty: 'easy',
@@ -316,18 +317,28 @@ function defaults(): Settings {
 
 function loadSettings(): Settings {
   const fallback = defaults()
+
   try {
     const raw = localStorage.getItem('bluffly-settings')
     if (!raw) return fallback
+
     const saved = JSON.parse(raw) as Partial<Settings>
-    const count = Math.max(3, Math.min(10, Number(saved.playerCount) || 5))
-    const names = Array.isArray(saved.names)
-      ? Array.from({ length: 10 }, (_, index) =>
-          typeof saved.names?.[index] === 'string'
-            ? saved.names[index].slice(0, 20)
-            : `Player ${index + 1}`
-        )
-      : fallback.names
+    const count = Math.max(3, Math.min(20, Number(saved.playerCount) || 5))
+
+    const names = Array.from({ length: 20 }, (_, index) => {
+      const savedName = Array.isArray(saved.names)
+        ? saved.names[index]
+        : undefined
+
+      return typeof savedName === 'string'
+        ? savedName.slice(0, 20)
+        : `Player ${index + 1}`
+    })
+
+    const savedImpostorCount = Number(saved.impostorCount)
+    const impostorCount = Number.isFinite(savedImpostorCount)
+      ? Math.max(1, Math.min(count - 1, savedImpostorCount))
+      : recommendedImpostors(count)
 
     return {
       ...fallback,
@@ -335,7 +346,7 @@ function loadSettings(): Settings {
       language: saved.language === 'fi' ? 'fi' : fallback.language,
       playerCount: count,
       names,
-      impostorCount: Math.max(1, Math.min(count - 1, Number(saved.impostorCount) || 1)),
+      impostorCount,
       rounds: Math.max(1, Math.min(3, Number(saved.rounds) || 1))
     }
   } catch {
@@ -345,8 +356,12 @@ function loadSettings(): Settings {
 
 function historyFor(language: Language): string[] {
   try {
-    const value = JSON.parse(localStorage.getItem('bluffly-word-history') || '{}') as Record<string, unknown>
+    const value = JSON.parse(
+      localStorage.getItem('bluffly-word-history') || '{}'
+    ) as Record<string, unknown>
+
     const history = value[language]
+
     return Array.isArray(history)
       ? history.filter((item): item is string => typeof item === 'string')
       : []
@@ -390,22 +405,19 @@ export default function App() {
   const actualDifficulty: Difficulty =
     settings.mode === 'hard' ? 'hard' : settings.difficulty
 
-  const selectedWordCount = WORDS.filter(wordItem => {
-    const categoryMatches = settings.category === 'all' || wordItem.category === settings.category
-    const difficultyMatches = wordItem.difficulty === actualDifficulty
-    return categoryMatches && difficultyMatches
-  }).length
-
   function updateSettings(update: Partial<Settings>) {
     setSettings(previous => {
       const next = { ...previous, ...update }
+
       try {
         localStorage.setItem('bluffly-settings', JSON.stringify(next))
       } catch {
-        // Keep the selection active for the current session.
+        // Keep settings active for this session.
       }
+
       return next
     })
+
     setError('')
   }
 
@@ -415,14 +427,23 @@ export default function App() {
     } catch {
       // Language still changes for this session.
     }
+
     updateSettings({ language })
   }
 
   function setCount(nextCount: number) {
-    const playerCount = Math.max(3, Math.min(10, nextCount))
+    const playerCount = Math.max(3, Math.min(20, nextCount))
+    const recommended = recommendedImpostors(playerCount)
+
     updateSettings({
       playerCount,
-      impostorCount: Math.min(settings.impostorCount, playerCount - 1)
+      impostorCount: Math.max(
+        1,
+        Math.min(
+          playerCount - 1,
+          Math.max(settings.impostorCount, recommended)
+        )
+      )
     })
   }
 
@@ -435,7 +456,10 @@ export default function App() {
   function startGame() {
     if (busy) return
 
-    const validation = validateNames(settings.names.slice(0, settings.playerCount))
+    const validation = validateNames(
+      settings.names.slice(0, settings.playerCount)
+    )
+
     if (!validation.ok) {
       setError(validation.reason === 'empty' ? t.emptyName : t.duplicateName)
       return
@@ -444,6 +468,7 @@ export default function App() {
     setBusy(true)
 
     let category = settings.category
+
     if (settings.mode === 'mystery' || category === 'all') {
       const availableCategories = categories.filter(categoryItem =>
         categoryItem !== 'all' &&
@@ -452,15 +477,21 @@ export default function App() {
           item.difficulty === actualDifficulty
         )
       )
+
       if (availableCategories.length === 0) {
         setError(t.unavailable)
         setBusy(false)
         return
       }
+
       category = availableCategories[randomInt(availableCategories.length)]
     }
 
-    const selection = chooseWord(category, actualDifficulty, historyFor(settings.language))
+    const selection = chooseWord(
+      category,
+      actualDifficulty,
+      historyFor(settings.language)
+    )
 
     if (!selection) {
       setError(t.unavailable)
@@ -469,20 +500,30 @@ export default function App() {
     }
 
     try {
-      const stored = JSON.parse(localStorage.getItem('bluffly-word-history') || '{}') as Record<string, unknown>
+      const stored = JSON.parse(
+        localStorage.getItem('bluffly-word-history') || '{}'
+      ) as Record<string, unknown>
+
       localStorage.setItem(
         'bluffly-word-history',
-        JSON.stringify({ ...stored, [settings.language]: selection.history })
+        JSON.stringify({
+          ...stored,
+          [settings.language]: selection.history
+        })
       )
     } catch {
-      // The game can run without saved history.
+      // The game works without saved word history.
     }
 
     const impostorCount = settings.mode === 'double'
       ? Math.min(2, settings.playerCount - 1)
-      : settings.impostorCount
+      : Math.min(
+          settings.impostorCount,
+          settings.playerCount - 1
+        )
 
     const assigned = assignRoles(validation.names, impostorCount)
+
     setPlayers(assigned)
     setWord(selection.word[settings.language])
     setSecretCategory(category)
@@ -505,6 +546,7 @@ export default function App() {
 
   function passRole() {
     if (!roleVisible) return
+
     if (roleIndex + 1 < players.length) {
       setRoleIndex(index => index + 1)
       setRoleVisible(false)
@@ -532,6 +574,7 @@ export default function App() {
 
   function finishVoting(finalVotes: Vote[]) {
     const leaders = voteLeaders(finalVotes)
+
     if (leaders.length > 1 && revoteIds === null) {
       setRevoteIds(leaders)
       setVotes([])
@@ -542,30 +585,39 @@ export default function App() {
 
     const caughtIds = caughtImpostors(finalVotes, players)
     const groupWon = groupWins(finalVotes, players, settings.catchAll)
+
     const result: Outcome = {
       winner: groupWon ? 'group' : 'impostor',
       votes: finalVotes,
       caughtIds,
       reason: 'vote'
     }
+
     setOutcome(result)
 
     if (groupWon && settings.finalGuess) {
       const firstCaught = players.find(player => caughtIds.includes(player.id))
       if (firstCaught) setGuessPlayerId(firstCaught.id)
     }
+
     setScreen('results')
   }
 
   function submitVote() {
     if (!currentVoter || !voteTarget) return
+
     if (voteTarget === currentVoter.id) {
       setError(t.selfVote)
       return
     }
+
     if (revoteIds && !revoteIds.includes(voteTarget)) return
 
-    const nextVotes = [...votes, { voterId: currentVoter.id, targetId: voteTarget }]
+    const nextVotes = [
+      ...votes,
+      { voterId: currentVoter.id, targetId: voteTarget }
+    ]
+
     setVotes(nextVotes)
     setVoteTarget('')
     setError('')
@@ -579,12 +631,15 @@ export default function App() {
 
   function submitGuess() {
     if (!outcome || !guessInput.trim()) return
+
     const correct = guessMatches(guessInput, word)
+
     setOutcome({
       ...outcome,
       winner: correct ? 'impostor' : 'group',
       reason: correct ? 'correct-guess' : 'wrong-guess'
     })
+
     setGuessInput('')
   }
 
@@ -598,14 +653,18 @@ export default function App() {
   }
 
   const cluePlayerIndex =
-    players.length > 0 ? (startingIndex + turnIndex) % players.length : 0
+    players.length > 0
+      ? (startingIndex + turnIndex) % players.length
+      : 0
 
   const caughtPlayers = outcome
     ? players.filter(player => outcome.caughtIds.includes(player.id))
     : []
 
   const uncaughtPlayers = outcome
-    ? players.filter(player => player.impostor && !outcome.caughtIds.includes(player.id))
+    ? players.filter(
+        player => player.impostor && !outcome.caughtIds.includes(player.id)
+      )
     : []
 
   return (
@@ -625,16 +684,25 @@ export default function App() {
           <div className="language-switch" role="group" aria-label={t.language}>
             <button
               type="button"
-              className={settings.language === 'en' ? 'language-option active' : 'language-option'}
+              className={
+                settings.language === 'en'
+                  ? 'language-option active'
+                  : 'language-option'
+              }
               aria-pressed={settings.language === 'en'}
               onClick={() => changeLanguage('en')}
             >
               <span className="flag" aria-hidden="true">🇬🇧</span>
               <span>EN</span>
             </button>
+
             <button
               type="button"
-              className={settings.language === 'fi' ? 'language-option active' : 'language-option'}
+              className={
+                settings.language === 'fi'
+                  ? 'language-option active'
+                  : 'language-option'
+              }
               aria-pressed={settings.language === 'fi'}
               onClick={() => changeLanguage('fi')}
             >
@@ -648,16 +716,23 @@ export default function App() {
       {screen === 'home' && (
         <section className="home-screen screen-enter">
           <div className="eyebrow"><span />{t.homeEyebrow}</div>
+
           <h1>
             {t.homeTitle}<br />
             <span className="gradient-text">{t.homeAccent}</span>
           </h1>
+
           <p className="intro">{t.homeIntro}</p>
 
           <div className="panel home-panel">
             <div className="brand-symbol" aria-hidden="true">◈</div>
             <div className="home-facts">{t.facts}</div>
-            <button className="primary-button" type="button" onClick={() => setScreen('setup')}>
+
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => setScreen('setup')}
+            >
               {t.play}<span aria-hidden="true">→</span>
             </button>
           </div>
@@ -671,13 +746,19 @@ export default function App() {
             </ol>
           </div>
 
-          <footer>{t.footer} · <a href="https://bluffly.live/">bluffly.live</a></footer>
+          <footer>
+            {t.footer} · <a href="https://bluffly.live/">bluffly.live</a>
+          </footer>
         </section>
       )}
 
       {screen === 'setup' && (
         <section className="content-screen screen-enter">
-          <button className="back-button" type="button" onClick={() => setScreen('home')}>
+          <button
+            className="back-button"
+            type="button"
+            onClick={() => setScreen('home')}
+          >
             {t.back}
           </button>
 
@@ -687,35 +768,45 @@ export default function App() {
           <div className="panel setup-panel">
             <div className="field">
               <label>{t.players}</label>
+
               <div className="counter">
                 <button
                   type="button"
                   aria-label={t.remove}
                   disabled={settings.playerCount <= 3}
                   onClick={() => setCount(settings.playerCount - 1)}
-                >−</button>
+                >
+                  −
+                </button>
+
                 <strong>{settings.playerCount}</strong>
+
                 <button
                   type="button"
                   aria-label={t.add}
-                  disabled={settings.playerCount >= 10}
+                  disabled={settings.playerCount >= 20}
                   onClick={() => setCount(settings.playerCount + 1)}
-                >+</button>
+                >
+                  +
+                </button>
               </div>
             </div>
 
             <div className="field">
               <label>{t.names}</label>
+
               <div className="name-list">
-                {settings.names.slice(0, settings.playerCount).map((name, index) => (
-                  <input
-                    key={index}
-                    value={name}
-                    maxLength={20}
-                    aria-label={`${t.names} ${index + 1}`}
-                    onChange={event => setName(index, event.target.value)}
-                  />
-                ))}
+                {settings.names
+                  .slice(0, settings.playerCount)
+                  .map((name, index) => (
+                    <input
+                      key={index}
+                      value={name}
+                      maxLength={20}
+                      aria-label={`${t.names} ${index + 1}`}
+                      onChange={event => setName(index, event.target.value)}
+                    />
+                  ))}
               </div>
             </div>
 
@@ -724,7 +815,9 @@ export default function App() {
               <select
                 id="mode"
                 value={settings.mode}
-                onChange={event => updateSettings({ mode: event.target.value as GameMode })}
+                onChange={event =>
+                  updateSettings({ mode: event.target.value as GameMode })
+                }
               >
                 <option value="classic">{t.classic}</option>
                 <option value="double">{t.double}</option>
@@ -741,67 +834,72 @@ export default function App() {
               <label htmlFor="impostors">{t.impostors}</label>
               <select
                 id="impostors"
-                value={settings.impostorCount}
+                value={settings.mode === 'double' ? 2 : settings.impostorCount}
                 disabled={settings.mode === 'double'}
-                onChange={event => updateSettings({ impostorCount: Number(event.target.value) })}
+                onChange={event =>
+                  updateSettings({ impostorCount: Number(event.target.value) })
+                }
               >
                 {Array.from(
-                  { length: Math.min(3, settings.playerCount - 1) },
+                  { length: Math.min(6, settings.playerCount - 1) },
                   (_, index) => index + 1
                 ).map(count => (
                   <option value={count} key={count}>
-                    {count} {settings.language === 'fi'
+                    {count}{' '}
+                    {settings.language === 'fi'
                       ? count === 1 ? 'huijari' : 'huijaria'
                       : count === 1 ? 'impostor' : 'impostors'}
                   </option>
                 ))}
               </select>
+
+              <small>
+                {settings.language === 'fi'
+                  ? `Suositus ${recommendedImpostors(settings.playerCount)} huijaria tämän kokoiselle ryhmälle.`
+                  : `Recommended for this group: ${recommendedImpostors(settings.playerCount)} impostor(s).`}
+              </small>
             </div>
 
-            <section className="category-section" aria-labelledby="category-title">
+            <section
+              className="category-section"
+              aria-labelledby="category-title"
+            >
               <div className="category-heading">
                 <div>
                   <h2 id="category-title">{t.category}</h2>
                   <p>{t.categoryHint}</p>
                 </div>
-                {settings.mode !== 'mystery' && (
-                  <span className="category-count">
-                    {selectedWordCount} {t.wordsAvailable}
-                  </span>
-                )}
               </div>
 
               <div className="category-grid">
-                {categories.map(category => {
-                  const wordCount = WORDS.filter(item =>
-                    (category === 'all' || item.category === category) &&
-                    item.difficulty === actualDifficulty
-                  ).length
+                {categories.map(category => (
+                  <button
+                    key={category}
+                    type="button"
+                    className={`category-card ${
+                      settings.category === category ? 'selected' : ''
+                    }`}
+                    aria-pressed={settings.category === category}
+                    disabled={settings.mode === 'mystery'}
+                    onClick={() => updateSettings({ category })}
+                  >
+                    <span className="category-icon" aria-hidden="true">
+                      {categoryIcons[category]}
+                    </span>
 
-                  return (
-                    <button
-                      key={category}
-                      type="button"
-                      className={`category-card ${settings.category === category ? 'selected' : ''}`}
-                      aria-pressed={settings.category === category}
-                      disabled={settings.mode === 'mystery'}
-                      onClick={() => updateSettings({ category })}
-                    >
-                      <span className="category-icon" aria-hidden="true">
-                        {categoryIcons[category]}
+                    <span className="category-name">
+                      {category === 'all'
+                        ? t.allCategories
+                        : labels[category]}
+                    </span>
+
+                    {settings.category === category && (
+                      <span className="category-check" aria-hidden="true">
+                        ✓
                       </span>
-                      <span className="category-name">
-                        {category === 'all' ? t.allCategories : labels[category]}
-                      </span>
-                      <span className="category-card-count">
-                        {wordCount}
-                      </span>
-                      {settings.category === category && (
-                        <span className="category-check" aria-hidden="true">✓</span>
-                      )}
-                    </button>
-                  )
-                })}
+                    )}
+                  </button>
+                ))}
               </div>
             </section>
 
@@ -811,7 +909,11 @@ export default function App() {
                 id="difficulty"
                 value={settings.difficulty}
                 disabled={settings.mode === 'hard'}
-                onChange={event => updateSettings({ difficulty: event.target.value as Difficulty })}
+                onChange={event =>
+                  updateSettings({
+                    difficulty: event.target.value as Difficulty
+                  })
+                }
               >
                 <option value="easy">{t.easy}</option>
                 <option value="medium">{t.medium}</option>
@@ -824,10 +926,16 @@ export default function App() {
               <select
                 id="rounds"
                 value={settings.rounds}
-                disabled={settings.mode === 'hard' || settings.mode === 'sudden'}
-                onChange={event => updateSettings({ rounds: Number(event.target.value) })}
+                disabled={
+                  settings.mode === 'hard' || settings.mode === 'sudden'
+                }
+                onChange={event =>
+                  updateSettings({ rounds: Number(event.target.value) })
+                }
               >
-                {[1, 2, 3].map(round => <option value={round} key={round}>{round}</option>)}
+                {[1, 2, 3].map(round => (
+                  <option value={round} key={round}>{round}</option>
+                ))}
               </select>
               <small>{t.roundsHelp}</small>
             </div>
@@ -837,12 +945,18 @@ export default function App() {
               <select
                 id="voting"
                 value={settings.secretVoting ? 'secret' : 'open'}
-                onChange={event => updateSettings({ secretVoting: event.target.value === 'secret' })}
+                onChange={event =>
+                  updateSettings({
+                    secretVoting: event.target.value === 'secret'
+                  })
+                }
               >
                 <option value="secret">{t.secret}</option>
                 <option value="open">{t.open}</option>
               </select>
-              <small>{settings.secretVoting ? t.secretHelp : t.openHelp}</small>
+              <small>
+                {settings.secretVoting ? t.secretHelp : t.openHelp}
+              </small>
             </div>
 
             <div className="field">
@@ -850,7 +964,9 @@ export default function App() {
               <select
                 id="win-rule"
                 value={settings.catchAll ? 'all' : 'any'}
-                onChange={event => updateSettings({ catchAll: event.target.value === 'all' })}
+                onChange={event =>
+                  updateSettings({ catchAll: event.target.value === 'all' })
+                }
               >
                 <option value="any">{t.catchAny}</option>
                 <option value="all">{t.catchAll}</option>
@@ -861,7 +977,9 @@ export default function App() {
               <input
                 type="checkbox"
                 checked={settings.finalGuess}
-                onChange={event => updateSettings({ finalGuess: event.target.checked })}
+                onChange={event =>
+                  updateSettings({ finalGuess: event.target.checked })
+                }
               />
               <span>
                 <strong>{t.finalGuess}</strong>
@@ -869,16 +987,19 @@ export default function App() {
               </span>
             </label>
 
-            {error && <p className="error-message" role="alert">{error}</p>}
+            {error && (
+              <p className="error-message" role="alert">{error}</p>
+            )}
 
             <button
               className="primary-button"
               type="button"
-              disabled={busy || selectedWordCount === 0}
+              disabled={busy}
               onClick={startGame}
             >
               {busy ? '…' : t.start}
             </button>
+
             <p className="storage-note">{t.saved}</p>
           </div>
         </section>
@@ -890,10 +1011,16 @@ export default function App() {
           <h1 className="screen-title">{t.pass}</h1>
 
           <div className="panel game-panel">
-            <div className="card-kicker">{t.player} {roleIndex + 1} / {players.length}</div>
+            <div className="card-kicker">
+              {t.player} {roleIndex + 1} / {players.length}
+            </div>
+
             <div className="progress-track">
               {players.map((player, index) => (
-                <span className={index <= roleIndex ? 'filled' : ''} key={player.id} />
+                <span
+                  className={index <= roleIndex ? 'filled' : ''}
+                  key={player.id}
+                />
               ))}
             </div>
 
@@ -903,38 +1030,55 @@ export default function App() {
                 <h2>{t.handTo}</h2>
                 <div className="player-name">{currentRole.name}</div>
                 <p>{t.private}</p>
-                <button className="primary-button" type="button" onClick={() => setRoleVisible(true)}>
+
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={() => setRoleVisible(true)}
+                >
                   {t.ready}
                 </button>
               </>
             ) : (
               <>
                 <h2>{t.yourRole}</h2>
-                <div className={`role-reveal ${currentRole.impostor ? 'impostor-reveal' : ''}`}>
+
+                <div
+                  className={`role-reveal ${
+                    currentRole.impostor ? 'impostor-reveal' : ''
+                  }`}
+                >
                   <div className="role-emoji" aria-hidden="true">
                     {currentRole.impostor ? '🕵️' : '🔐'}
                   </div>
-                  {currentRole.impostor
-                    ? (
-                      <>
-                        <strong>{t.impostor}</strong>
-                        <p>{t.noWord}</p>
-                        <small>{t.impostorTip}</small>
-                      </>
-                    )
-                    : (
-                      <>
-                        <span className="card-kicker">{t.secretWord}</span>
-                        <strong className="secret-word">{word}</strong>
-                        <p>{t.remember}</p>
-                      </>
-                    )}
+
+                  {currentRole.impostor ? (
+                    <>
+                      <strong>{t.impostor}</strong>
+                      <p>{t.noWord}</p>
+                      <small>{t.impostorTip}</small>
+                    </>
+                  ) : (
+                    <>
+                      <span className="card-kicker">{t.secretWord}</span>
+                      <strong className="secret-word">{word}</strong>
+                      <p>{t.remember}</p>
+                    </>
+                  )}
                 </div>
-                <button className="primary-button" type="button" onClick={passRole}>
-                  {roleIndex + 1 === players.length ? t.startClues : t.hidePass}
+
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={passRole}
+                >
+                  {roleIndex + 1 === players.length
+                    ? t.startClues
+                    : t.hidePass}
                 </button>
               </>
             )}
+
             <div className="privacy-note">{t.keepSecret}</div>
           </div>
         </section>
@@ -942,16 +1086,22 @@ export default function App() {
 
       {screen === 'clues' && players.length > 0 && (
         <section className="content-screen screen-enter">
-          <div className="eyebrow"><span />{t.round} {roundIndex + 1} / {actualRounds}</div>
+          <div className="eyebrow">
+            <span />{t.round} {roundIndex + 1} / {actualRounds}
+          </div>
           <h1 className="screen-title">{t.clueTitle}</h1>
 
           <div className="panel game-panel">
             <div className="big-symbol" aria-hidden="true">✦</div>
             <p>{t.clueInstructions}</p>
 
-            {settings.mode === 'mystery'
-              ? <span className="category-chip">{t.categoryHidden}</span>
-              : <span className="category-chip">{t.categoryLabel}: {labels[secretCategory]}</span>}
+            {settings.mode === 'mystery' ? (
+              <span className="category-chip">{t.categoryHidden}</span>
+            ) : (
+              <span className="category-chip">
+                {t.categoryLabel}: {labels[secretCategory]}
+              </span>
+            )}
 
             <div className="turn-card">
               <span>{t.turn}</span>
@@ -965,7 +1115,10 @@ export default function App() {
                 const current = offset === turnIndex
 
                 return (
-                  <div className={`player-row ${current ? 'is-current' : ''}`} key={player.id}>
+                  <div
+                    className={`player-row ${current ? 'is-current' : ''}`}
+                    key={player.id}
+                  >
                     <span className="player-number">{offset + 1}</span>
                     <strong>{player.name}</strong>
                     {current && <span className="turn-badge">{t.turn}</span>}
@@ -974,7 +1127,11 @@ export default function App() {
               })}
             </div>
 
-            <button className="primary-button" type="button" onClick={nextClueTurn}>
+            <button
+              className="primary-button"
+              type="button"
+              onClick={nextClueTurn}
+            >
               {turnIndex + 1 < players.length
                 ? t.next
                 : roundIndex + 1 < actualRounds
@@ -987,7 +1144,9 @@ export default function App() {
 
       {screen === 'vote' && currentVoter && (
         <section className="content-screen screen-enter">
-          <div className="eyebrow"><span />{revoteIds ? t.tie : t.vote}</div>
+          <div className="eyebrow">
+            <span />{revoteIds ? t.tie : t.vote}
+          </div>
           <h1 className="screen-title">{t.voteTitle}</h1>
 
           <div className="panel game-panel">
@@ -996,7 +1155,10 @@ export default function App() {
                 <strong>{t.tie}</strong>
                 <p>{t.tieHelp}</p>
                 <div>
-                  {players.filter(player => revoteIds.includes(player.id)).map(player => player.name).join(' · ')}
+                  {players
+                    .filter(player => revoteIds.includes(player.id))
+                    .map(player => player.name)
+                    .join(' · ')}
                 </div>
               </div>
             )}
@@ -1020,28 +1182,45 @@ export default function App() {
                 <option value="">{t.select}</option>
                 {players
                   .filter(player => player.id !== currentVoter.id)
-                  .filter(player => !revoteIds || revoteIds.includes(player.id))
-                  .map(player => <option value={player.id} key={player.id}>{player.name}</option>)}
+                  .filter(
+                    player => !revoteIds || revoteIds.includes(player.id)
+                  )
+                  .map(player => (
+                    <option value={player.id} key={player.id}>
+                      {player.name}
+                    </option>
+                  ))}
               </select>
             </div>
 
-            {settings.secretVoting
-              ? <p className="storage-note">{t.votesHidden}</p>
-              : votes.length > 0 && (
-                <div className="open-vote-list" aria-live="polite">
-                  {votes.map(vote => (
-                    <div className="player-row" key={vote.voterId}>
-                      <strong>{players.find(player => player.id === vote.voterId)?.name}</strong>
-                      <span>→</span>
-                      <strong>{players.find(player => player.id === vote.targetId)?.name}</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
+            {settings.secretVoting ? (
+              <p className="storage-note">{t.votesHidden}</p>
+            ) : votes.length > 0 ? (
+              <div className="open-vote-list" aria-live="polite">
+                {votes.map(vote => (
+                  <div className="player-row" key={vote.voterId}>
+                    <strong>
+                      {players.find(player => player.id === vote.voterId)?.name}
+                    </strong>
+                    <span>→</span>
+                    <strong>
+                      {players.find(player => player.id === vote.targetId)?.name}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
-            {error && <p className="error-message" role="alert">{error}</p>}
+            {error && (
+              <p className="error-message" role="alert">{error}</p>
+            )}
 
-            <button className="primary-button" type="button" disabled={!voteTarget} onClick={submitVote}>
+            <button
+              className="primary-button"
+              type="button"
+              disabled={!voteTarget}
+              onClick={submitVote}
+            >
               {voterIndex + 1 === players.length
                 ? revoteIds ? t.revote : t.revealVotes
                 : t.submit}
@@ -1053,6 +1232,7 @@ export default function App() {
       {screen === 'results' && outcome && (
         <section className="content-screen screen-enter">
           <div className="eyebrow"><span />{t.results}</div>
+
           <h1 className="screen-title">
             {outcome.winner === 'group' ? t.groupWins : t.impostorsWin}
           </h1>
@@ -1074,7 +1254,9 @@ export default function App() {
                   onChange={event => setGuessPlayerId(event.target.value)}
                 >
                   {caughtPlayers.map(player => (
-                    <option value={player.id} key={player.id}>{player.name}</option>
+                    <option value={player.id} key={player.id}>
+                      {player.name}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -1101,7 +1283,9 @@ export default function App() {
               <button
                 className="secondary-button"
                 type="button"
-                onClick={() => setOutcome({ ...outcome, reason: 'wrong-guess' })}
+                onClick={() =>
+                  setOutcome({ ...outcome, reason: 'wrong-guess' })
+                }
               >
                 {t.again}
               </button>
@@ -1121,8 +1305,12 @@ export default function App() {
                 <div className="result-group">
                   <h2>{t.caught}</h2>
                   {caughtPlayers.map(player => (
-                    <div className="player-row impostor-row" key={player.id}>
-                      <span>🕵️</span><strong>{player.name}</strong>
+                    <div
+                      className="player-row impostor-row"
+                      key={player.id}
+                    >
+                      <span>🕵️</span>
+                      <strong>{player.name}</strong>
                     </div>
                   ))}
                 </div>
@@ -1133,7 +1321,8 @@ export default function App() {
                   <h2>{t.uncaught}</h2>
                   {uncaughtPlayers.map(player => (
                     <div className="player-row" key={player.id}>
-                      <span>🕵️</span><strong>{player.name}</strong>
+                      <span>🕵️</span>
+                      <strong>{player.name}</strong>
                     </div>
                   ))}
                 </div>
@@ -1143,16 +1332,27 @@ export default function App() {
                 <h2>{t.vote}</h2>
                 {[...voteCounts(outcome.votes).entries()].map(([id, count]) => (
                   <div className="player-row" key={id}>
-                    <strong>{players.find(player => player.id === id)?.name}</strong>
+                    <strong>
+                      {players.find(player => player.id === id)?.name}
+                    </strong>
                     <span>{count}</span>
                   </div>
                 ))}
               </div>
 
-              <button className="primary-button" type="button" onClick={playAgain}>
+              <button
+                className="primary-button"
+                type="button"
+                onClick={playAgain}
+              >
                 {t.again}
               </button>
-              <button className="secondary-button" type="button" onClick={() => setScreen('home')}>
+
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => setScreen('home')}
+              >
                 {t.home}
               </button>
             </div>
