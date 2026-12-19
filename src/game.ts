@@ -1,1397 +1,676 @@
-import { useEffect, useMemo, useState } from 'react'
-import {
-  assignRoles,
-  CATEGORY_LABELS,
-  caughtImpostors,
-  chooseWord,
-  groupWins,
-  guessMatches,
-  randomInt,
-  recommendedImpostors,
-  validateNames,
-  voteCounts,
-  voteLeaders,
-  WORDS,
-  type Category,
-  type Difficulty,
-  type GameMode,
-  type Language,
-  type Player,
-  type Vote
-} from './game'
+export type Language = 'fi' | 'en'
 
-type Screen = 'home' | 'setup' | 'roles' | 'clues' | 'vote' | 'results'
+export type Category =
+  | 'all'
+  | 'animals'
+  | 'food'
+  | 'places'
+  | 'objects'
+  | 'nature'
+  | 'technology'
+  | 'sports'
+  | 'entertainment'
+  | 'travel'
+  | 'science'
 
-type Outcome = {
-  winner: 'group' | 'impostor'
-  votes: Vote[]
-  caughtIds: string[]
-  reason: 'vote' | 'correct-guess' | 'wrong-guess'
-}
+export type Difficulty = 'easy' | 'medium' | 'hard'
 
-type Settings = {
-  language: Language
-  playerCount: number
-  names: string[]
-  impostorCount: number
-  category: Category
+export type GameMode =
+  | 'classic'
+  | 'double'
+  | 'hard'
+  | 'sudden'
+  | 'mystery'
+  | 'extra'
+  | 'custom'
+
+export interface Word {
+  id: string
+  category: Exclude<Category, 'all'>
   difficulty: Difficulty
-  rounds: number
-  mode: GameMode
-  secretVoting: boolean
-  catchAll: boolean
-  finalGuess: boolean
+  fi: string
+  en: string
 }
 
-const translations = {
-  en: {
-    language: 'Language',
-    homeEyebrow: 'A SOCIAL DEDUCTION PARTY GAME',
-    homeTitle: 'TRUST NO ONE.',
-    homeAccent: 'FIND THE IMPOSTOR.',
-    homeIntro: 'Everyone knows the secret word — except the impostor. Give clues, read the room, and catch the bluff.',
-    play: 'START PLAYING',
-    facts: '3–20 PLAYERS · ONE SHARED DEVICE · NO ACCOUNT NEEDED',
-    how: 'HOW TO PLAY',
-    step1: 'Pass the device around. Everyone secretly checks their role.',
-    step2: 'Take turns giving one clue. The impostor tries to blend in.',
-    step3: 'Vote for the suspected impostor and reveal the truth.',
-    setup: 'GAME SETUP',
-    back: '← BACK',
-    players: 'PLAYERS',
-    names: 'PLAYER NAMES',
-    add: 'Add player',
-    remove: 'Remove player',
-    impostors: 'IMPOSTORS',
-    category: 'CHOOSE A WORD CATEGORY',
-    categoryHint: 'Choose a category. Word counts are hidden to keep the game a surprise.',
-    allCategories: 'Surprise me',
-    difficulty: 'DIFFICULTY',
-    easy: 'Easy',
-    medium: 'Medium',
-    hard: 'Hard',
-    rounds: 'CLUE ROUNDS',
-    roundsHelp: 'Every player gives one spoken clue per round.',
-    mode: 'GAME MODE',
-    classic: 'Classic',
-    classicHelp: 'The standard Bluffly game.',
-    double: 'Double Impostor',
-    doubleHelp: 'Two impostors try to blend in.',
-    hardMode: 'Hard Mode',
-    hardHelp: 'Use challenging words and play one clue round.',
-    sudden: 'Sudden Death',
-    suddenHelp: 'Only one clue round before the vote.',
-    mystery: 'Mystery Category',
-    mysteryHelp: 'The category stays secret until the game ends.',
-    extra: 'Extra Clue Round',
-    extraHelp: 'Play one more clue round than selected.',
-    custom: 'Custom Rules',
-    customHelp: 'Choose your own category, difficulty, and rules.',
-    voting: 'VOTING',
-    secret: 'Secret votes',
-    open: 'Open votes',
-    secretHelp: 'Votes stay hidden until everyone has voted.',
-    openHelp: 'Votes are shown as they are submitted.',
-    winRule: 'WIN CONDITION',
-    catchAny: 'Catching any impostor is enough',
-    catchAll: 'Catch all impostors to win',
-    finalGuess: 'FINAL IMPOSTOR GUESS',
-    guessHelp: 'A caught impostor can try to guess the secret word.',
-    start: 'DEAL THE ROLES →',
-    emptyName: 'Please enter a name for every player.',
-    duplicateName: 'Player names must be unique.',
-    roleDistribution: 'PRIVATE ROLE DISTRIBUTION',
-    pass: 'PASS THE DEVICE',
-    player: 'PLAYER',
-    handTo: 'Hand the device to',
-    private: 'Make sure nobody else can see the screen.',
-    ready: 'I’M READY — REVEAL MY ROLE',
-    yourRole: 'YOUR SECRET ROLE',
-    secretWord: 'YOUR SECRET WORD',
-    remember: 'Remember the word. Keep it secret.',
-    impostor: 'YOU ARE THE IMPOSTOR',
-    noWord: 'You do not know the secret word.',
-    impostorTip: 'Listen carefully, blend in, and avoid giving yourself away.',
-    hidePass: 'HIDE ROLE & PASS DEVICE →',
-    startClues: 'START CLUES →',
-    keepSecret: 'KEEP YOUR ROLE SECRET',
-    round: 'ROUND',
-    clueTitle: 'TIME FOR CLUES',
-    clueInstructions: 'Go around the group. Say one clue connected to the secret word. Do not say the word itself.',
-    starting: 'Starting player',
-    turn: 'YOUR TURN',
-    next: 'NEXT PLAYER →',
-    nextRound: 'NEXT ROUND →',
-    goVote: 'GO TO THE VOTE →',
-    vote: 'FINAL VOTE',
-    voteTitle: 'WHO IS THE IMPOSTOR?',
-    voteInstructions: 'Each player chooses one person they suspect. The answer stays hidden until voting is complete.',
-    voter: 'VOTING PLAYER',
-    passTo: 'Pass the device to',
-    select: 'Choose a player',
-    submit: 'SUBMIT VOTE',
-    revealVotes: 'REVEAL VOTES →',
-    remaining: 'VOTES REMAINING',
-    votesHidden: 'Votes stay hidden until everyone has voted.',
-    tie: 'IT’S A TIE',
-    tieHelp: 'Vote again among the tied players only.',
-    revote: 'REVOTE →',
-    results: 'GAME RESULTS',
-    groupWins: 'THE GROUP WINS',
-    impostorsWin: 'THE IMPOSTOR WINS',
-    wordWas: 'The secret word was',
-    caught: 'CAUGHT IMPOSTORS',
-    uncaught: 'IMPOSTORS NOT CAUGHT',
-    guessTitle: 'ONE LAST GUESS',
-    guessPass: 'Pass the device to an identified impostor.',
-    guessLabel: 'Enter your guess',
-    lockGuess: 'LOCK IN GUESS',
-    correct: 'The impostor guessed the word. The impostor wins!',
-    wrong: 'Wrong guess. The group wins!',
-    again: 'PLAY AGAIN ↻',
-    home: 'BACK TO HOME',
-    saved: 'Preferences are saved on this device.',
-    unavailable: 'No words match this category and difficulty.',
-    selfVote: 'You cannot vote for yourself.',
-    footer: 'Made for friends. Built for a little mystery.',
-    categoryHidden: 'Mystery category',
-    categoryLabel: 'CATEGORY'
-  },
+export interface Player {
+  id: string
+  name: string
+  impostor: boolean
+}
+
+export interface Vote {
+  voterId: string
+  targetId: string
+}
+
+type WordSeed = [
+  Category,
+  Difficulty,
+  string,
+  string
+]
+
+const WORD_SEEDS: WordSeed[] = [
+  // Eläimet / Animals
+  ['animals', 'easy', 'Kissa', 'Cat'],
+  ['animals', 'easy', 'Koira', 'Dog'],
+  ['animals', 'easy', 'Hevonen', 'Horse'],
+  ['animals', 'easy', 'Kani', 'Rabbit'],
+  ['animals', 'easy', 'Leijona', 'Lion'],
+  ['animals', 'easy', 'Norsu', 'Elephant'],
+  ['animals', 'easy', 'Pingviini', 'Penguin'],
+  ['animals', 'easy', 'Perhonen', 'Butterfly'],
+  ['animals', 'easy', 'Delfiini', 'Dolphin'],
+  ['animals', 'easy', 'Kilpikonna', 'Turtle'],
+  ['animals', 'easy', 'Karhu', 'Bear'],
+  ['animals', 'easy', 'Kettu', 'Fox'],
+  ['animals', 'easy', 'Susi', 'Wolf'],
+  ['animals', 'easy', 'Apina', 'Monkey'],
+  ['animals', 'easy', 'Kirahvi', 'Giraffe'],
+  ['animals', 'easy', 'Seeprra', 'Zebra'],
+  ['animals', 'easy', 'Pöllö', 'Owl'],
+  ['animals', 'easy', 'Hai', 'Shark'],
+  ['animals', 'easy', 'Valas', 'Whale'],
+  ['animals', 'easy', 'Sammakko', 'Frog'],
+  ['animals', 'easy', 'Mehiläinen', 'Bee'],
+  ['animals', 'easy', 'Possu', 'Pig'],
+  ['animals', 'easy', 'Lammas', 'Sheep'],
+  ['animals', 'easy', 'Lehmä', 'Cow'],
+  ['animals', 'easy', 'Kana', 'Chicken'],
+  ['animals', 'easy', 'Ankka', 'Duck'],
+  ['animals', 'easy', 'Hiiri', 'Mouse'],
+  ['animals', 'easy', 'Orava', 'Squirrel'],
+  ['animals', 'easy', 'Hirvi', 'Moose'],
+  ['animals', 'easy', 'Peura', 'Deer'],
+  ['animals', 'medium', 'Mustekala', 'Octopus'],
+  ['animals', 'medium', 'Kameleontti', 'Chameleon'],
+  ['animals', 'medium', 'Flamingo', 'Flamingo'],
+  ['animals', 'medium', 'Siili', 'Hedgehog'],
+  ['animals', 'medium', 'Krokotiili', 'Crocodile'],
+  ['animals', 'medium', 'Leopardi', 'Leopard'],
+  ['animals', 'medium', 'Sarvikuono', 'Rhinoceros'],
+  ['animals', 'medium', 'Laama', 'Llama'],
+  ['animals', 'medium', 'Mäyrä', 'Badger'],
+  ['animals', 'medium', 'Saukkko', 'Otter'],
+  ['animals', 'medium', 'Majava', 'Beaver'],
+  ['animals', 'medium', 'Riikinkukko', 'Peacock'],
+  ['animals', 'medium', 'Kenguru', 'Kangaroo'],
+  ['animals', 'medium', 'Koala', 'Koala'],
+  ['animals', 'medium', 'Hylje', 'Seal'],
+  ['animals', 'medium', 'Mursu', 'Walrus'],
+  ['animals', 'medium', 'Poro', 'Reindeer'],
+  ['animals', 'medium', 'Skorpioni', 'Scorpion'],
+  ['animals', 'medium', 'Tarantella', 'Tarantula'],
+  ['animals', 'medium', 'Papukaija', 'Parrot'],
+  ['animals', 'hard', 'Aksolotli', 'Axolotl'],
+  ['animals', 'hard', 'Narvali', 'Narwhal'],
+  ['animals', 'hard', 'Vesinokkaeläin', 'Platypus'],
+  ['animals', 'hard', 'Okapi', 'Okapi'],
+  ['animals', 'hard', 'Kapibara', 'Capybara'],
+  ['animals', 'hard', 'Tapiiri', 'Tapir'],
+  ['animals', 'hard', 'Fenekki', 'Fennec fox'],
+  ['animals', 'hard', 'Pangoliini', 'Pangolin'],
+  ['animals', 'hard', 'Laiskiainen', 'Sloth'],
+  ['animals', 'hard', 'Kaskelotti', 'Sperm whale'],
+  ['animals', 'hard', 'Kondori', 'Condor'],
+  ['animals', 'hard', 'Muurahaiskarhu', 'Anteater'],
+
+  // Ruoka ja juoma / Food and drink
+  ['food', 'easy', 'Pizza', 'Pizza'],
+  ['food', 'easy', 'Suklaa', 'Chocolate'],
+  ['food', 'easy', 'Jäätelö', 'Ice cream'],
+  ['food', 'easy', 'Omena', 'Apple'],
+  ['food', 'easy', 'Hampurilainen', 'Hamburger'],
+  ['food', 'easy', 'Pannukakku', 'Pancake'],
+  ['food', 'easy', 'Popcorn', 'Popcorn'],
+  ['food', 'easy', 'Ranskalaiset', 'French fries'],
+  ['food', 'easy', 'Taco', 'Taco'],
+  ['food', 'easy', 'Kakku', 'Cake'],
+  ['food', 'easy', 'Donitsi', 'Doughnut'],
+  ['food', 'easy', 'Banaani', 'Banana'],
+  ['food', 'easy', 'Mansikka', 'Strawberry'],
+  ['food', 'easy', 'Vesimeloni', 'Watermelon'],
+  ['food', 'easy', 'Pasta', 'Pasta'],
+  ['food', 'easy', 'Hodari', 'Hot dog'],
+  ['food', 'easy', 'Keksi', 'Cookie'],
+  ['food', 'easy', 'Juusto', 'Cheese'],
+  ['food', 'easy', 'Leipä', 'Bread'],
+  ['food', 'easy', 'Kahvi', 'Coffee'],
+  ['food', 'easy', 'Tee', 'Tea'],
+  ['food', 'easy', 'Limonadi', 'Lemonade'],
+  ['food', 'easy', 'Pirtelö', 'Milkshake'],
+  ['food', 'easy', 'Munakas', 'Omelette'],
+  ['food', 'easy', 'Keitto', 'Soup'],
+  ['food', 'easy', 'Porkkana', 'Carrot'],
+  ['food', 'easy', 'Kurkkku', 'Cucumber'],
+  ['food', 'easy', 'Tomaattti', 'Tomato'],
+  ['food', 'easy', 'Sipsit', 'Chips'],
+  ['food', 'easy', 'Karkki', 'Candy'],
+  ['food', 'medium', 'Sushi', 'Sushi'],
+  ['food', 'medium', 'Lasagne', 'Lasagna'],
+  ['food', 'medium', 'Croissant', 'Croissant'],
+  ['food', 'medium', 'Smoothie', 'Smoothie'],
+  ['food', 'medium', 'Guacamole', 'Guacamole'],
+  ['food', 'medium', 'Ravioli', 'Ravioli'],
+  ['food', 'medium', 'Falafel', 'Falafel'],
+  ['food', 'medium', 'Risotto', 'Risotto'],
+  ['food', 'medium', 'Mochi', 'Mochi'],
+  ['food', 'medium', 'Kimchi', 'Kimchi'],
+  ['food', 'medium', 'Burrito', 'Burrito'],
+  ['food', 'medium', 'Paella', 'Paella'],
+  ['food', 'medium', 'Hummus', 'Hummus'],
+  ['food', 'medium', 'Brownie', 'Brownie'],
+  ['food', 'medium', 'Pretzel', 'Pretzel'],
+  ['food', 'medium', 'Nuudelikeitto', 'Noodle soup'],
+  ['food', 'medium', 'Mustikkapiirakka', 'Blueberry pie'],
+  ['food', 'medium', 'Korvapuusti', 'Cinnamon roll'],
+  ['food', 'medium', 'Lihapulla', 'Meatball'],
+  ['food', 'medium', 'Poke-kulho', 'Poke bowl'],
+  ['food', 'hard', 'Sahrami', 'Saffron'],
+  ['food', 'hard', 'Fondue', 'Fondue'],
+  ['food', 'hard', 'Hapanjuurileipä', 'Sourdough bread'],
+  ['food', 'hard', 'Tiramisu', 'Tiramisu'],
+  ['food', 'hard', 'Ratatouille', 'Ratatouille'],
+  ['food', 'hard', 'Lakritsi', 'Liquorice'],
+  ['food', 'hard', 'Miso', 'Miso'],
+  ['food', 'hard', 'Tempeh', 'Tempeh'],
+  ['food', 'hard', 'Ceviche', 'Ceviche'],
+  ['food', 'hard', 'Macaron', 'Macaron'],
+  ['food', 'hard', 'Kardemumma', 'Cardamom'],
+  ['food', 'hard', 'Kombucha', 'Kombucha'],
+
+  // Paikat / Places
+  ['places', 'easy', 'Ranta', 'Beach'],
+  ['places', 'easy', 'Koulu', 'School'],
+  ['places', 'easy', 'Lentokenttä', 'Airport'],
+  ['places', 'easy', 'Sairaala', 'Hospital'],
+  ['places', 'easy', 'Linna', 'Castle'],
+  ['places', 'easy', 'Kirjasto', 'Library'],
+  ['places', 'easy', 'Kauppa', 'Shop'],
+  ['places', 'easy', 'Ravintola', 'Restaurant'],
+  ['places', 'easy', 'Elokuvateatteri', 'Cinema'],
+  ['places', 'easy', 'Uimahalli', 'Swimming pool'],
+  ['places', 'easy', 'Puisto', 'Park'],
+  ['places', 'easy', 'Kirkko', 'Church'],
+  ['places', 'easy', 'Koti', 'Home'],
+  ['places', 'easy', 'Mökki', 'Cabin'],
+  ['places', 'easy', 'Kuntosali', 'Gym'],
+  ['places', 'easy', 'Kahvila', 'Café'],
+  ['places', 'easy', 'Eläintarha', 'Zoo'],
+  ['places', 'easy', 'Museo', 'Museum'],
+  ['places', 'easy', 'Asema', 'Station'],
+  ['places', 'easy', 'Leikkipuisto', 'Playground'],
+  ['places', 'medium', 'Majakka', 'Lighthouse'],
+  ['places', 'medium', 'Huvipuisto', 'Amusement park'],
+  ['places', 'medium', 'Akvaario', 'Aquarium'],
+  ['places', 'medium', 'Pilvenpiirtäjä', 'Skyscraper'],
+  ['places', 'medium', 'Kaupungintalo', 'City hall'],
+  ['places', 'medium', 'Juna-asema', 'Train station'],
+  ['places', 'medium', 'Teatteri', 'Theatre'],
+  ['places', 'medium', 'Sirkus', 'Circus'],
+  ['places', 'medium', 'Stadion', 'Stadium'],
+  ['places', 'medium', 'Maatila', 'Farm'],
+  ['places', 'medium', 'Luola', 'Cave'],
+  ['places', 'medium', 'Satama', 'Harbour'],
+  ['places', 'medium', 'Markkinat', 'Market'],
+  ['places', 'medium', 'Kylpylä', 'Spa'],
+  ['places', 'medium', 'Lumilinna', 'Snow castle'],
+  ['places', 'hard', 'Tähtitorni', 'Observatory'],
+  ['places', 'hard', 'Luostari', 'Monastery'],
+  ['places', 'hard', 'Labyrintti', 'Labyrinth'],
+  ['places', 'hard', 'Amfiteatteri', 'Amphitheatre'],
+  ['places', 'hard', 'Arkeologinen kaivaus', 'Archaeological dig'],
+  ['places', 'hard', 'Maanalainen bunkkeri', 'Underground bunker'],
+  ['places', 'hard', 'Kummitustalo', 'Haunted house'],
+  ['places', 'hard', 'Kasvitieteellinen puutarha', 'Botanical garden'],
+  ['places', 'hard', 'Observatorio', 'Observatory'],
+  ['places', 'hard', 'Rauniolinna', 'Castle ruins'],
+
+  // Esineet / Objects
+  ['objects', 'easy', 'Sateenvarjo', 'Umbrella'],
+  ['objects', 'easy', 'Kitara', 'Guitar'],
+  ['objects', 'easy', 'Polkupyörä', 'Bicycle'],
+  ['objects', 'easy', 'Kamera', 'Camera'],
+  ['objects', 'easy', 'Hammasharja', 'Toothbrush'],
+  ['objects', 'easy', 'Reppu', 'Backpack'],
+  ['objects', 'easy', 'Tyyny', 'Pillow'],
+  ['objects', 'easy', 'Lamppu', 'Lamp'],
+  ['objects', 'easy', 'Kello', 'Clock'],
+  ['objects', 'easy', 'Sakset', 'Scissors'],
+  ['objects', 'easy', 'Avain', 'Key'],
+  ['objects', 'easy', 'Lompakko', 'Wallet'],
+  ['objects', 'easy', 'Peili', 'Mirror'],
+  ['objects', 'easy', 'Hattu', 'Hat'],
+  ['objects', 'easy', 'Aurinkolasit', 'Sunglasses'],
+  ['objects', 'easy', 'Jalkapallo', 'Football'],
+  ['objects', 'easy', 'Muki', 'Mug'],
+  ['objects', 'easy', 'Kirja', 'Book'],
+  ['objects', 'easy', 'Sänky', 'Bed'],
+  ['objects', 'easy', 'Tuoli', 'Chair'],
+  ['objects', 'medium', 'Sukellusvene', 'Submarine'],
+  ['objects', 'medium', 'Kaukoputki', 'Telescope'],
+  ['objects', 'medium', 'Rullaluistimet', 'Roller skates'],
+  ['objects', 'medium', 'Mikroaaltouuni', 'Microwave'],
+  ['objects', 'medium', 'Laskuvarjo', 'Parachute'],
+  ['objects', 'medium', 'Kompassi', 'Compass'],
+  ['objects', 'medium', 'Kruunu', 'Crown'],
+  ['objects', 'medium', 'Diskopallo', 'Disco ball'],
+  ['objects', 'medium', 'Lumilauta', 'Snowboard'],
+  ['objects', 'medium', 'Kauko-ohjain', 'Remote control'],
+  ['objects', 'medium', 'Tulostin', 'Printer'],
+  ['objects', 'medium', 'Makkaratikku', 'Roasting stick'],
+  ['objects', 'medium', 'Herätyskello', 'Alarm clock'],
+  ['objects', 'medium', 'Sähköhammasharja', 'Electric toothbrush'],
+  ['objects', 'medium', 'Kauppakassi', 'Shopping bag'],
+  ['objects', 'hard', 'Tiimalasi', 'Hourglass'],
+  ['objects', 'hard', 'Kirjoituskone', 'Typewriter'],
+  ['objects', 'hard', 'Gramofoni', 'Gramophone'],
+  ['objects', 'hard', 'Periskooppi', 'Periscope'],
+  ['objects', 'hard', 'Kaleidoskooppi', 'Kaleidoscope'],
+  ['objects', 'hard', 'Kudontapuikot', 'Knitting needles'],
+  ['objects', 'hard', 'Vinyylilevy', 'Vinyl record'],
+  ['objects', 'hard', 'Vaahtosammutin', 'Fire extinguisher'],
+  ['objects', 'hard', 'Silmälappu', 'Eye patch'],
+  ['objects', 'hard', 'Soittorasia', 'Music box'],
+
+  // Luonto / Nature
+  ['nature', 'easy', 'Sateenkaari', 'Rainbow'],
+  ['nature', 'easy', 'Vesiputous', 'Waterfall'],
+  ['nature', 'easy', 'Metsä', 'Forest'],
+  ['nature', 'easy', 'Vuori', 'Mountain'],
+  ['nature', 'easy', 'Järvi', 'Lake'],
+  ['nature', 'easy', 'Meri', 'Sea'],
+  ['nature', 'easy', 'Kukka', 'Flower'],
+  ['nature', 'easy', 'Puu', 'Tree'],
+  ['nature', 'easy', 'Lumi', 'Snow'],
+  ['nature', 'easy', 'Sade', 'Rain'],
+  ['nature', 'easy', 'Pilvi', 'Cloud'],
+  ['nature', 'easy', 'Auringonlasku', 'Sunset'],
+  ['nature', 'easy', 'Jää', 'Ice'],
+  ['nature', 'easy', 'Sieni', 'Mushroom'],
+  ['nature', 'easy', 'Mänty', 'Pine tree'],
+  ['nature', 'easy', 'Aalto', 'Wave'],
+  ['nature', 'medium', 'Tulivuori', 'Volcano'],
+  ['nature', 'medium', 'Revontulet', 'Northern lights'],
+  ['nature', 'medium', 'Koralliriutta', 'Coral reef'],
+  ['nature', 'medium', 'Aavikko', 'Desert'],
+  ['nature', 'medium', 'Suo', 'Swamp'],
+  ['nature', 'medium', 'Kanjonin rotko', 'Canyon'],
+  ['nature', 'medium', 'Myrsky', 'Storm'],
+  ['nature', 'medium', 'Pohjantähti', 'North Star'],
+  ['nature', 'medium', 'Auringonkukka', 'Sunflower'],
+  ['nature', 'medium', 'Lumivyöry', 'Avalanche'],
+  ['nature', 'medium', 'Kuuma lähde', 'Hot spring'],
+  ['nature', 'medium', 'Kuunpimennys', 'Lunar eclipse'],
+  ['nature', 'hard', 'Jäätikkö', 'Glacier'],
+  ['nature', 'hard', 'Geysir', 'Geyser'],
+  ['nature', 'hard', 'Mangrovemetsä', 'Mangrove forest'],
+  ['nature', 'hard', 'Revontulivyö', 'Aurora oval'],
+  ['nature', 'hard', 'Vuorovesi', 'Tide'],
+  ['nature', 'hard', 'Dyyni', 'Dune'],
+  ['nature', 'hard', 'Permafrost', 'Permafrost'],
+  ['nature', 'hard', 'Fossiilinen koralliriutta', 'Fossil reef'],
+  ['nature', 'hard', 'Kivimuodostelma', 'Rock formation'],
+  ['nature', 'hard', 'Aarniometsä', 'Old-growth forest'],
+
+  // Teknologia / Technology
+  ['technology', 'easy', 'Puhelin', 'Phone'],
+  ['technology', 'easy', 'Tietokone', 'Computer'],
+  ['technology', 'easy', 'Televisio', 'Television'],
+  ['technology', 'easy', 'Kuulokkeet', 'Headphones'],
+  ['technology', 'easy', 'Pelikonsoli', 'Game console'],
+  ['technology', 'easy', 'Robotti', 'Robot'],
+  ['technology', 'easy', 'Tabletti', 'Tablet'],
+  ['technology', 'easy', 'Näppäimistö', 'Keyboard'],
+  ['technology', 'easy', 'Hiiri', 'Computer mouse'],
+  ['technology', 'easy', 'Älykello', 'Smartwatch'],
+  ['technology', 'easy', 'Kaiutin', 'Speaker'],
+  ['technology', 'easy', 'Laturi', 'Charger'],
+  ['technology', 'medium', 'Lennokki', 'Drone'],
+  ['technology', 'medium', 'Satelliitti', 'Satellite'],
+  ['technology', 'medium', 'Hologrammi', 'Hologram'],
+  ['technology', 'medium', 'Virtuaalitodellisuus', 'Virtual reality'],
+  ['technology', 'medium', '3D-tulostin', '3D printer'],
+  ['technology', 'medium', 'Kosketusnäyttö', 'Touchscreen'],
+  ['technology', 'medium', 'Aurinkopaneeli', 'Solar panel'],
+  ['technology', 'medium', 'Sormenjälkitunnistin', 'Fingerprint scanner'],
+  ['technology', 'medium', 'Käännössovellus', 'Translation app'],
+  ['technology', 'medium', 'Itseajava auto', 'Self-driving car'],
+  ['technology', 'medium', 'Sähköpotkulauta', 'Electric scooter'],
+  ['technology', 'medium', 'Älykaiutin', 'Smart speaker'],
+  ['technology', 'hard', 'Kvanttitietokone', 'Quantum computer'],
+  ['technology', 'hard', 'Neuroverkko', 'Neural network'],
+  ['technology', 'hard', 'Biometriikka', 'Biometrics'],
+  ['technology', 'hard', 'Kyberturvallisuus', 'Cybersecurity'],
+  ['technology', 'hard', 'Lisätty todellisuus', 'Augmented reality'],
+  ['technology', 'hard', 'Fuusioreaktori', 'Fusion reactor'],
+  ['technology', 'hard', 'Kuituoptinen kaapeli', 'Fiber-optic cable'],
+  ['technology', 'hard', 'Kielimalli', 'Language model'],
+
+  // Urheilu / Sports
+  ['sports', 'easy', 'Jalkapallo', 'Football'],
+  ['sports', 'easy', 'Koripallo', 'Basketball'],
+  ['sports', 'easy', 'Tennis', 'Tennis'],
+  ['sports', 'easy', 'Uinti', 'Swimming'],
+  ['sports', 'easy', 'Juoksu', 'Running'],
+  ['sports', 'easy', 'Hiihto', 'Skiing'],
+  ['sports', 'easy', 'Pyöräily', 'Cycling'],
+  ['sports', 'easy', 'Lentopallo', 'Volleyball'],
+  ['sports', 'easy', 'Jääkiekko', 'Ice hockey'],
+  ['sports', 'easy', 'Lumilautailu', 'Snowboarding'],
+  ['sports', 'easy', 'Nyrkkeily', 'Boxing'],
+  ['sports', 'easy', 'Luistelu', 'Skating'],
+  ['sports', 'medium', 'Surffaus', 'Surfing'],
+  ['sports', 'medium', 'Sulkapallo', 'Badminton'],
+  ['sports', 'medium', 'Rullalautailu', 'Skateboarding'],
+  ['sports', 'medium', 'Keilaus', 'Bowling'],
+  ['sports', 'medium', 'Kiipeily', 'Climbing'],
+  ['sports', 'medium', 'Ratsastus', 'Horse riding'],
+  ['sports', 'medium', 'Miekkailu', 'Fencing'],
+  ['sports', 'medium', 'Curling', 'Curling'],
+  ['sports', 'medium', 'Voimistelu', 'Gymnastics'],
+  ['sports', 'medium', 'Rugby', 'Rugby'],
+  ['sports', 'medium', 'Soutu', 'Rowing'],
+  ['sports', 'medium', 'Frisbeegolf', 'Disc golf'],
+  ['sports', 'hard', 'Ampumahiihto', 'Biathlon'],
+  ['sports', 'hard', 'Seiväshyppy', 'Pole vault'],
+  ['sports', 'hard', 'Kolmiloikka', 'Triple jump'],
+  ['sports', 'hard', 'Painonnosto', 'Weightlifting'],
+  ['sports', 'hard', 'Purjehdus', 'Sailing'],
+  ['sports', 'hard', 'Mäkihyppy', 'Ski jumping'],
+  ['sports', 'hard', 'Taitoluistelu', 'Figure skating'],
+  ['sports', 'hard', 'Suunnistus', 'Orienteering'],
+
+  // Viihde ja musiikki / Entertainment
+  ['entertainment', 'easy', 'Toy Story', 'Toy Story'],
+  ['entertainment', 'easy', 'Batman', 'Batman'],
+  ['entertainment', 'easy', 'Shrek', 'Shrek'],
+  ['entertainment', 'easy', 'Frozen', 'Frozen'],
+  ['entertainment', 'easy', 'Piano', 'Piano'],
+  ['entertainment', 'easy', 'Rumpu', 'Drum'],
+  ['entertainment', 'easy', 'Karaoke', 'Karaoke'],
+  ['entertainment', 'easy', 'Sarjakuva', 'Comic book'],
+  ['entertainment', 'easy', 'Taikatemppu', 'Magic trick'],
+  ['entertainment', 'easy', 'Disco', 'Disco'],
+  ['entertainment', 'easy', 'Laulaja', 'Singer'],
+  ['entertainment', 'easy', 'Klovni', 'Clown'],
+  ['entertainment', 'medium', 'Tappajahai', 'Jaws'],
+  ['entertainment', 'medium', 'Jurassic Park', 'Jurassic Park'],
+  ['entertainment', 'medium', 'Star Wars', 'Star Wars'],
+  ['entertainment', 'medium', 'Harry Potter', 'Harry Potter'],
+  ['entertainment', 'medium', 'Saksofoni', 'Saxophone'],
+  ['entertainment', 'medium', 'Musikaali', 'Musical'],
+  ['entertainment', 'medium', 'Naamiaiset', 'Costume party'],
+  ['entertainment', 'medium', 'Stand up -komiikka', 'Stand-up comedy'],
+  ['entertainment', 'medium', 'Videopeli', 'Video game'],
+  ['entertainment', 'medium', 'Taikuri', 'Magician'],
+  ['entertainment', 'medium', 'Sarjakuvasankari', 'Comic-book hero'],
+  ['entertainment', 'medium', 'Elokuvan ensi-ilta', 'Movie premiere'],
+  ['entertainment', 'hard', 'Inception', 'Inception'],
+  ['entertainment', 'hard', 'Metropolis', 'Metropolis'],
+  ['entertainment', 'hard', 'Theremin', 'Theremin'],
+  ['entertainment', 'hard', 'Sinfonia', 'Symphony'],
+  ['entertainment', 'hard', 'Improv-teatteri', 'Improvisational theatre'],
+  ['entertainment', 'hard', 'Ooppera', 'Opera'],
+  ['entertainment', 'hard', 'Mytologia', 'Mythology'],
+  ['entertainment', 'hard', 'Musta komedia', 'Dark comedy'],
+
+  // Matkailu / Travel
+  ['travel', 'easy', 'Juna', 'Train'],
+  ['travel', 'easy', 'Hotelli', 'Hotel'],
+  ['travel', 'easy', 'Lentokone', 'Airplane'],
+  ['travel', 'easy', 'Passi', 'Passport'],
+  ['travel', 'easy', 'Matkalaukku', 'Suitcase'],
+  ['travel', 'easy', 'Kartta', 'Map'],
+  ['travel', 'easy', 'Teltta', 'Tent'],
+  ['travel', 'easy', 'Risteily', 'Cruise'],
+  ['travel', 'easy', 'Taksi', 'Taxi'],
+  ['travel', 'easy', 'Retkeily', 'Hiking'],
+  ['travel', 'easy', 'Matkamuisto', 'Souvenir'],
+  ['travel', 'easy', 'Lomamatka', 'Holiday'],
+  ['travel', 'medium', 'Välilasku', 'Layover'],
+  ['travel', 'medium', 'Reppureissu', 'Backpacking'],
+  ['travel', 'medium', 'Yöjuna', 'Sleeper train'],
+  ['travel', 'medium', 'Matkailuauto', 'Motorhome'],
+  ['travel', 'medium', 'Lautta', 'Ferry'],
+  ['travel', 'medium', 'Risteilyalus', 'Cruise ship'],
+  ['travel', 'medium', 'Rautatieasema', 'Railway station'],
+  ['travel', 'medium', 'Lähtöportti', 'Departure gate'],
+  ['travel', 'medium', 'Opastettu kierros', 'Guided tour'],
+  ['travel', 'medium', 'Reittisuunnitelma', 'Itinerary'],
+  ['travel', 'hard', 'Interrail', 'Interrail'],
+  ['travel', 'hard', 'Vaellusreitti', 'Trekking route'],
+  ['travel', 'hard', 'Matkaväsymys', 'Jet lag'],
+  ['travel', 'hard', 'Matkustusasiakirja', 'Travel document'],
+  ['travel', 'hard', 'Kaukoliikenne', 'Long-distance travel'],
+  ['travel', 'hard', 'Napapiiri', 'Arctic Circle'],
+  ['travel', 'hard', 'Yöpyminen riippumatossa', 'Hammock camping'],
+
+  // Tiede / Science
+  ['science', 'easy', 'Kuu', 'Moon'],
+  ['science', 'easy', 'Dinosaurus', 'Dinosaur'],
+  ['science', 'easy', 'Aurinko', 'Sun'],
+  ['science', 'easy', 'Planeetta', 'Planet'],
+  ['science', 'easy', 'Solu', 'Cell'],
+  ['science', 'easy', 'Magneetti', 'Magnet'],
+  ['science', 'easy', 'Luuranko', 'Skeleton'],
+  ['science', 'easy', 'Painovoima', 'Gravity'],
+  ['science', 'easy', 'Teleskooppi', 'Telescope'],
+  ['science', 'easy', 'Fossiili', 'Fossil'],
+  ['science', 'easy', 'Raketti', 'Rocket'],
+  ['science', 'easy', 'Tulivuori', 'Volcano'],
+  ['science', 'medium', 'Musta aukko', 'Black hole'],
+  ['science', 'medium', 'Yhteyttäminen', 'Photosynthesis'],
+  ['science', 'medium', 'Pimennys', 'Eclipse'],
+  ['science', 'medium', 'Atomimalli', 'Atomic model'],
+  ['science', 'medium', 'Komeetta', 'Comet'],
+  ['science', 'medium', 'Meteoriitti', 'Meteorite'],
+  ['science', 'medium', 'DNA', 'DNA'],
+  ['science', 'medium', 'Laboratorio', 'Laboratory'],
+  ['science', 'medium', 'Mikroskooppi', 'Microscope'],
+  ['science', 'medium', 'Eksoplaneetta', 'Exoplanet'],
+  ['science', 'medium', 'Kaasupilvi', 'Nebula'],
+  ['science', 'hard', 'Kvanttimekaniikka', 'Quantum mechanics'],
+  ['science', 'hard', 'Pimeä aine', 'Dark matter'],
+  ['science', 'hard', 'Mikrobiomi', 'Microbiome'],
+  ['science', 'hard', 'Tektoninen laatta', 'Tectonic plate'],
+  ['science', 'hard', 'Antimateria', 'Antimatter'],
+  ['science', 'hard', 'Kromosomi', 'Chromosome'],
+  ['science', 'hard', 'Neutronitähti', 'Neutron star'],
+  ['science', 'hard', 'Entropia', 'Entropy'],
+  ['science', 'hard', 'Karbonaatio', 'Carbonation']
+]
+
+export const WORDS: Word[] = WORD_SEEDS.map(([category, difficulty, fi, en], index) => ({
+  id: `${category}-${index + 1}`,
+  category: category as Exclude<Category, 'all'>,
+  difficulty,
+  fi,
+  en
+}))
+
+export const CATEGORY_LABELS: Record<Language, Record<Category, string>> = {
   fi: {
-    language: 'Kieli',
-    homeEyebrow: 'SEURAPELI, JOSSA SELVITETÄÄN HUJARI',
-    homeTitle: 'ÄLÄ LUOTA.',
-    homeAccent: 'LÖYDÄ HUJARI.',
-    homeIntro: 'Kaikki tietävät salaisen sanan — paitsi huijari. Antakaa vihjeitä, lukekaa tilannetta ja paljastakaa bluffi.',
-    play: 'ALOITA PELI',
-    facts: '3–20 PELAAJAA · YKSI YHTEINEN LAITE · EI TILIÄ',
-    how: 'NÄIN PELATAAN',
-    step1: 'Kierrättäkää laitetta. Jokainen tarkistaa oman roolinsa salassa.',
-    step2: 'Antakaa vuorotellen yksi vihje. Huijari yrittää sulautua joukkoon.',
-    step3: 'Äänestäkää epäiltyä huijaria ja paljastakaa totuus.',
-    setup: 'PELIASETUKSET',
-    back: '← TAKAISIN',
-    players: 'PELAAJAMÄÄRÄ',
-    names: 'PELAAJIEN NIMET',
-    add: 'Lisää pelaaja',
-    remove: 'Vähennä pelaajaa',
-    impostors: 'HUJAREITA',
-    category: 'VALITSE SANAKATEGORIA',
-    categoryHint: 'Valitse kategoria. Sanamäärät on piilotettu yllätyksen säilyttämiseksi.',
-    allCategories: 'Yllätä minut',
-    difficulty: 'VAIKEUSTASO',
-    easy: 'Helppo',
-    medium: 'Keskitaso',
-    hard: 'Vaikea',
-    rounds: 'VIHJEKIERROKSET',
-    roundsHelp: 'Jokainen antaa yhden ääneen sanotun vihjeen kierroksella.',
-    mode: 'PELIMUOTO',
-    classic: 'Klassinen',
-    classicHelp: 'Tavallinen Bluffly-peli.',
-    double: 'Kaksoishuijari',
-    doubleHelp: 'Kaksi huijaria yrittää sulautua joukkoon.',
-    hardMode: 'Vaikea',
-    hardHelp: 'Käytä haastavia sanoja ja pelaa yksi vihjekierros.',
-    sudden: 'Äkkikuolema',
-    suddenHelp: 'Vain yksi vihjekierros ennen äänestystä.',
-    mystery: 'Salainen kategoria',
-    mysteryHelp: 'Kategoria pysyy salassa pelin loppuun asti.',
-    extra: 'Lisäkierros',
-    extraHelp: 'Pelaa yksi vihjekierros valitsemaasi enemmän.',
-    custom: 'Omat säännöt',
-    customHelp: 'Valitse kategoria, vaikeustaso ja säännöt itse.',
-    voting: 'ÄÄNESTYS',
-    secret: 'Salaiset äänet',
-    open: 'Avoin äänestys',
-    secretHelp: 'Äänet pysyvät piilossa, kunnes kaikki ovat äänestäneet.',
-    openHelp: 'Äänet näytetään sitä mukaa kuin ne annetaan.',
-    winRule: 'VOITTOEHTO',
-    catchAny: 'Yhdenkin huijarin kiinni saaminen riittää',
-    catchAll: 'Kaikki huijarit pitää saada kiinni',
-    finalGuess: 'HUJARIN VIIMEINEN ARVAUS',
-    guessHelp: 'Kiinni jäänyt huijari voi yrittää arvata salaisen sanan.',
-    start: 'JAA ROOLIT →',
-    emptyName: 'Anna nimi jokaiselle pelaajalle.',
-    duplicateName: 'Pelaajien nimien pitää olla yksilöllisiä.',
-    roleDistribution: 'SALAISTEN ROOLIEN JAKO',
-    pass: 'ANNA LAITE ETEENPÄIN',
-    player: 'PELAAJA',
-    handTo: 'Anna laite pelaajalle',
-    private: 'Varmista, ettei kukaan muu näe näyttöä.',
-    ready: 'OLEN VALMIS — NÄYTÄ ROOLINI',
-    yourRole: 'SALAINEN ROOLISI',
-    secretWord: 'SALAINEN SANA',
-    remember: 'Muista sana. Pidä se salassa.',
-    impostor: 'OLET HUJARI',
-    noWord: 'Et tiedä salaista sanaa.',
-    impostorTip: 'Kuuntele tarkasti, sulautu joukkoon äläkä paljasta itseäsi.',
-    hidePass: 'PIILOTA ROOLI JA ANNA LAITE →',
-    startClues: 'ALOITA VIHJEET →',
-    keepSecret: 'PIDÄ ROOLISI SALASSA',
-    round: 'KIERROS',
-    clueTitle: 'VIHJEIDEN AIKA',
-    clueInstructions: 'Kiertäkää ryhmässä. Sanokaa yksi salaiseen sanaan liittyvä vihje. Itse sanaa ei saa sanoa.',
-    starting: 'Aloittaja',
-    turn: 'VUOROSSA',
-    next: 'SEURAAVA PELAAJA →',
-    nextRound: 'SEURAAVA KIERROS →',
-    goVote: 'SIIRRY ÄÄNESTYKSEEN →',
-    vote: 'LOPPUÄÄNESTYS',
-    voteTitle: 'KUKA ON HUJARI?',
-    voteInstructions: 'Jokainen valitsee yhden epäillyn. Oikeaa vastausta ei paljasteta ennen äänestyksen päättymistä.',
-    voter: 'ÄÄNESTÄJÄ',
-    passTo: 'Anna laite pelaajalle',
-    select: 'Valitse pelaaja',
-    submit: 'ANNA ÄÄNI',
-    revealVotes: 'PALJASTA ÄÄNET →',
-    remaining: 'ÄÄNIÄ JÄLJELLÄ',
-    votesHidden: 'Äänet pysyvät piilossa, kunnes kaikki ovat äänestäneet.',
-    tie: 'TULI TASATILANNE',
-    tieHelp: 'Äänestäkää uudelleen vain tasatuloksessa olevia pelaajia.',
-    revote: 'UUSINTAÄÄNESTYS →',
-    results: 'PELIN TULOS',
-    groupWins: 'RYHMÄ VOITTAA',
-    impostorsWin: 'HUJARI VOITTAA',
-    wordWas: 'Salainen sana oli',
-    caught: 'KIINNI JÄÄNEET HUJARIT',
-    uncaught: 'TUNNISTAMATTOMAT HUJARIT',
-    guessTitle: 'VIELÄ YKSI ARVAUS',
-    guessPass: 'Anna laite tunnistetulle huijarille.',
-    guessLabel: 'Kirjoita arvaus',
-    lockGuess: 'LUKITSE ARVAUS',
-    correct: 'Huijari arvasi sanan oikein ja voittaa!',
-    wrong: 'Arvaus meni väärin. Ryhmä voittaa!',
-    again: 'PELAA UUDELLEEN ↻',
-    home: 'TAKAISIN ALKUUN',
-    saved: 'Asetukset tallennetaan tälle laitteelle.',
-    unavailable: 'Tälle kategorialle ja vaikeustasolle ei löytynyt sanoja.',
-    selfVote: 'Et voi äänestää itseäsi.',
-    footer: 'Tehty ystäville. Pientä mysteeriä varten.',
-    categoryHidden: 'Salainen kategoria',
-    categoryLabel: 'KATEGORIA'
-  }
-} as const
-
-const categoryIcons: Record<Category, string> = {
-  all: '✨',
-  animals: '🐾',
-  food: '🍕',
-  places: '📍',
-  objects: '🎒',
-  nature: '🌿',
-  technology: '⚡',
-  sports: '🏆',
-  entertainment: '🎭',
-  travel: '✈️',
-  science: '🔬'
-}
-
-const categories = Object.keys(CATEGORY_LABELS.en) as Category[]
-
-function detectLanguage(): Language {
-  // The URL is authoritative: /fi/ is Finnish; every other path is English.
-  return window.location.pathname.startsWith('/fi') ? 'fi' : 'en'
-}
-
-function defaults(): Settings {
-  return {
-    language: detectLanguage(),
-    playerCount: 5,
-    names: Array.from({ length: 20 }, (_, index) => `Player ${index + 1}`),
-    impostorCount: 1,
-    category: 'all',
-    difficulty: 'easy',
-    rounds: 1,
-    mode: 'classic',
-    secretVoting: true,
-    catchAll: false,
-    finalGuess: true
+    all: 'Kaikki kategoriat',
+    animals: 'Eläimet',
+    food: 'Ruoka ja juoma',
+    places: 'Paikat',
+    objects: 'Esineet',
+    nature: 'Luonto',
+    technology: 'Teknologia',
+    sports: 'Urheilu',
+    entertainment: 'Viihde ja musiikki',
+    travel: 'Matkailu',
+    science: 'Tiede'
+  },
+  en: {
+    all: 'All categories',
+    animals: 'Animals',
+    food: 'Food & drinks',
+    places: 'Places',
+    objects: 'Objects',
+    nature: 'Nature',
+    technology: 'Technology',
+    sports: 'Sports',
+    entertainment: 'Entertainment & music',
+    travel: 'Travel',
+    science: 'Science'
   }
 }
 
-function loadSettings(): Settings {
-  const fallback = defaults()
+export function randomInt(max: number): number {
+  if (max <= 1) return 0
 
   try {
-    const raw = localStorage.getItem('bluffly-settings')
-    if (!raw) return fallback
-
-    const saved = JSON.parse(raw) as Partial<Settings>
-    const count = Math.max(3, Math.min(20, Number(saved.playerCount) || 5))
-
-    const names = Array.from({ length: 20 }, (_, index) => {
-      const savedName = Array.isArray(saved.names)
-        ? saved.names[index]
-        : undefined
-
-      return typeof savedName === 'string'
-        ? savedName.slice(0, 20)
-        : `Player ${index + 1}`
-    })
-
-    const savedImpostorCount = Number(saved.impostorCount)
-    const impostorCount = Number.isFinite(savedImpostorCount)
-      ? Math.max(1, Math.min(count - 1, savedImpostorCount))
-      : recommendedImpostors(count)
-
-    return {
-      ...fallback,
-      ...saved,
-      // Always take language from the URL, not the saved settings.
-      language: fallback.language,
-      playerCount: count,
-      names,
-      impostorCount,
-      rounds: Math.max(1, Math.min(3, Number(saved.rounds) || 1))
+    if (globalThis.crypto?.getRandomValues) {
+      const value = new Uint32Array(1)
+      globalThis.crypto.getRandomValues(value)
+      return Math.floor((value[0] / 0x1_0000_0000) * max)
     }
   } catch {
-    return fallback
+    // Math.random is sufficient as a fallback for game setup.
   }
+
+  return Math.floor(Math.random() * max)
 }
 
-function historyFor(language: Language): string[] {
-  try {
-    const value = JSON.parse(
-      localStorage.getItem('bluffly-word-history') || '{}'
-    ) as Record<string, unknown>
+export function shuffle<T>(input: readonly T[]): T[] {
+  const values = [...input]
 
-    const history = value[language]
-
-    return Array.isArray(history)
-      ? history.filter((item): item is string => typeof item === 'string')
-      : []
-  } catch {
-    return []
+  for (let index = values.length - 1; index > 0; index -= 1) {
+    const other = randomInt(index + 1)
+    ;[values[index], values[other]] = [values[other], values[index]]
   }
+
+  return values
 }
 
-export default function App() {
-  const [settings, setSettings] = useState<Settings>(loadSettings)
-  const [screen, setScreen] = useState<Screen>('home')
-  const [players, setPlayers] = useState<Player[]>([])
-  const [word, setWord] = useState('')
-  const [secretCategory, setSecretCategory] = useState<Category>('all')
-  const [startingIndex, setStartingIndex] = useState(0)
-  const [roleIndex, setRoleIndex] = useState(0)
-  const [roleVisible, setRoleVisible] = useState(false)
-  const [roundIndex, setRoundIndex] = useState(0)
-  const [turnIndex, setTurnIndex] = useState(0)
-  const [votes, setVotes] = useState<Vote[]>([])
-  const [voterIndex, setVoterIndex] = useState(0)
-  const [voteTarget, setVoteTarget] = useState('')
-  const [revoteIds, setRevoteIds] = useState<string[] | null>(null)
-  const [outcome, setOutcome] = useState<Outcome | null>(null)
-  const [guessInput, setGuessInput] = useState('')
-  const [guessPlayerId, setGuessPlayerId] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    const syncLanguageWithUrl = () => {
-      const language: Language = detectLanguage()
-
-      document.documentElement.lang = language
-
-      setSettings(previous => {
-        if (previous.language === language) return previous
-
-        const next = { ...previous, language }
-
-        try {
-          localStorage.setItem('bluffly-settings', JSON.stringify(next))
-          localStorage.setItem('bluffly-language', language)
-        } catch {
-          // Keep the selected language active for this session.
-        }
-
-        return next
-      })
-    }
-
-    syncLanguageWithUrl()
-    window.addEventListener('popstate', syncLanguageWithUrl)
-
-    return () => {
-      window.removeEventListener('popstate', syncLanguageWithUrl)
-    }
-  }, [])
-
-  const t = translations[settings.language]
-  const labels = CATEGORY_LABELS[settings.language]
-  const currentRole = players[roleIndex]
-  const currentVoter = players[voterIndex]
-
-  const actualRounds = useMemo(() => {
-    if (settings.mode === 'hard' || settings.mode === 'sudden') return 1
-    if (settings.mode === 'extra') return Math.min(4, settings.rounds + 1)
-    return settings.rounds
-  }, [settings.mode, settings.rounds])
-
-  const actualDifficulty: Difficulty =
-    settings.mode === 'hard' ? 'hard' : settings.difficulty
-
-  function updateSettings(update: Partial<Settings>) {
-    setSettings(previous => {
-      const next = { ...previous, ...update }
-
-      try {
-        localStorage.setItem('bluffly-settings', JSON.stringify(next))
-      } catch {
-        // Keep settings active for this session.
-      }
-
-      return next
-    })
-
-    setError('')
-  }
-
-  function changeLanguage(language: Language) {
-    const newPath = language === 'fi' ? '/fi/' : '/'
-
-    if (window.location.pathname !== newPath) {
-      window.history.pushState({ language }, '', newPath)
-    }
-
-    document.documentElement.lang = language
-
-    try {
-      localStorage.setItem('bluffly-language', language)
-    } catch {
-      // Language still changes for this session.
-    }
-
-    updateSettings({ language })
-  }
-
-  function setCount(nextCount: number) {
-    const playerCount = Math.max(3, Math.min(20, nextCount))
-    const recommended = recommendedImpostors(playerCount)
-
-    updateSettings({
-      playerCount,
-      impostorCount: Math.max(
-        1,
-        Math.min(
-          playerCount - 1,
-          Math.max(settings.impostorCount, recommended)
-        )
-      )
-    })
-  }
-
-  function setName(index: number, name: string) {
-    const names = [...settings.names]
-    names[index] = name.slice(0, 20)
-    updateSettings({ names })
-  }
-
-  function startGame() {
-    if (busy) return
-
-    const validation = validateNames(
-      settings.names.slice(0, settings.playerCount)
-    )
-
-    if (!validation.ok) {
-      setError(validation.reason === 'empty' ? t.emptyName : t.duplicateName)
-      return
-    }
-
-    setBusy(true)
-
-    let category = settings.category
-
-    if (settings.mode === 'mystery' || category === 'all') {
-      const availableCategories = categories.filter(categoryItem =>
-        categoryItem !== 'all' &&
-        WORDS.some(item =>
-          item.category === categoryItem &&
-          item.difficulty === actualDifficulty
-        )
-      )
-
-      if (availableCategories.length === 0) {
-        setError(t.unavailable)
-        setBusy(false)
-        return
-      }
-
-      category = availableCategories[randomInt(availableCategories.length)]
-    }
-
-    const selection = chooseWord(
-      category,
-      actualDifficulty,
-      historyFor(settings.language)
-    )
-
-    if (!selection) {
-      setError(t.unavailable)
-      setBusy(false)
-      return
-    }
-
-    try {
-      const stored = JSON.parse(
-        localStorage.getItem('bluffly-word-history') || '{}'
-      ) as Record<string, unknown>
-
-      localStorage.setItem(
-        'bluffly-word-history',
-        JSON.stringify({
-          ...stored,
-          [settings.language]: selection.history
-        })
-      )
-    } catch {
-      // The game works without saved word history.
-    }
-
-    const impostorCount = settings.mode === 'double'
-      ? Math.min(2, settings.playerCount - 1)
-      : Math.min(
-          settings.impostorCount,
-          settings.playerCount - 1
-        )
-
-    const assigned = assignRoles(validation.names, impostorCount)
-
-    setPlayers(assigned)
-    setWord(selection.word[settings.language])
-    setSecretCategory(category)
-    setStartingIndex(randomInt(assigned.length))
-    setRoleIndex(0)
-    setRoleVisible(false)
-    setRoundIndex(0)
-    setTurnIndex(0)
-    setVotes([])
-    setVoterIndex(0)
-    setVoteTarget('')
-    setRevoteIds(null)
-    setOutcome(null)
-    setGuessInput('')
-    setGuessPlayerId('')
-    setError('')
-    setScreen('roles')
-    setBusy(false)
-  }
-
-  function passRole() {
-    if (!roleVisible) return
-
-    if (roleIndex + 1 < players.length) {
-      setRoleIndex(index => index + 1)
-      setRoleVisible(false)
-    } else {
-      setRoundIndex(0)
-      setTurnIndex(0)
-      setScreen('clues')
-    }
-  }
-
-  function nextClueTurn() {
-    if (turnIndex + 1 < players.length) {
-      setTurnIndex(index => index + 1)
-    } else if (roundIndex + 1 < actualRounds) {
-      setRoundIndex(index => index + 1)
-      setTurnIndex(0)
-    } else {
-      setVotes([])
-      setVoterIndex(0)
-      setVoteTarget('')
-      setRevoteIds(null)
-      setScreen('vote')
-    }
-  }
-
-  function finishVoting(finalVotes: Vote[]) {
-    const leaders = voteLeaders(finalVotes)
-
-    if (leaders.length > 1 && revoteIds === null) {
-      setRevoteIds(leaders)
-      setVotes([])
-      setVoterIndex(0)
-      setVoteTarget('')
-      return
-    }
-
-    const caughtIds = caughtImpostors(finalVotes, players)
-    const groupWon = groupWins(finalVotes, players, settings.catchAll)
-
-    const result: Outcome = {
-      winner: groupWon ? 'group' : 'impostor',
-      votes: finalVotes,
-      caughtIds,
-      reason: 'vote'
-    }
-
-    setOutcome(result)
-
-    if (groupWon && settings.finalGuess) {
-      const firstCaught = players.find(player => caughtIds.includes(player.id))
-      if (firstCaught) setGuessPlayerId(firstCaught.id)
-    }
-
-    setScreen('results')
-  }
-
-  function submitVote() {
-    if (!currentVoter || !voteTarget) return
-
-    if (voteTarget === currentVoter.id) {
-      setError(t.selfVote)
-      return
-    }
-
-    if (revoteIds && !revoteIds.includes(voteTarget)) return
-
-    const nextVotes = [
-      ...votes,
-      { voterId: currentVoter.id, targetId: voteTarget }
-    ]
-
-    setVotes(nextVotes)
-    setVoteTarget('')
-    setError('')
-
-    if (voterIndex + 1 < players.length) {
-      setVoterIndex(index => index + 1)
-    } else {
-      finishVoting(nextVotes)
-    }
-  }
-
-  function submitGuess() {
-    if (!outcome || !guessInput.trim()) return
-
-    const correct = guessMatches(guessInput, word)
-
-    setOutcome({
-      ...outcome,
-      winner: correct ? 'impostor' : 'group',
-      reason: correct ? 'correct-guess' : 'wrong-guess'
-    })
-
-    setGuessInput('')
-  }
-
-  function playAgain() {
-    setPlayers([])
-    setWord('')
-    setVotes([])
-    setOutcome(null)
-    setError('')
-    setScreen('setup')
-  }
-
-  const cluePlayerIndex =
-    players.length > 0
-      ? (startingIndex + turnIndex) % players.length
-      : 0
-
-  const caughtPlayers = outcome
-    ? players.filter(player => outcome.caughtIds.includes(player.id))
-    : []
-
-  const uncaughtPlayers = outcome
-    ? players.filter(
-        player => player.impostor && !outcome.caughtIds.includes(player.id)
-      )
-    : []
-
-  return (
-    <main className="app-shell">
-      <header className="topbar">
-        <button
-          className="brand"
-          type="button"
-          onClick={() => setScreen('home')}
-          aria-label="Bluffly home"
-        >
-          BLUFFLY<span>.</span>
-        </button>
-
-        <div className="language-control">
-          <span className="language-caption">{t.language}</span>
-          <div className="language-switch" role="group" aria-label={t.language}>
-            <button
-              type="button"
-              className={
-                settings.language === 'en'
-                  ? 'language-option active'
-                  : 'language-option'
-              }
-              aria-pressed={settings.language === 'en'}
-              onClick={() => changeLanguage('en')}
-            >
-              <span className="flag" aria-hidden="true">🇬🇧</span>
-              <span>EN</span>
-            </button>
-
-            <button
-              type="button"
-              className={
-                settings.language === 'fi'
-                  ? 'language-option active'
-                  : 'language-option'
-              }
-              aria-pressed={settings.language === 'fi'}
-              onClick={() => changeLanguage('fi')}
-            >
-              <span className="flag" aria-hidden="true">🇫🇮</span>
-              <span>FI</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {screen === 'home' && (
-        <section className="home-screen screen-enter">
-          <div className="eyebrow"><span />{t.homeEyebrow}</div>
-
-          <h1>
-            {t.homeTitle}<br />
-            <span className="gradient-text">{t.homeAccent}</span>
-          </h1>
-
-          <p className="intro">{t.homeIntro}</p>
-
-          <div className="panel home-panel">
-            <div className="brand-symbol" aria-hidden="true">◈</div>
-            <div className="home-facts">{t.facts}</div>
-
-            <button
-              className="primary-button"
-              type="button"
-              onClick={() => setScreen('setup')}
-            >
-              {t.play}<span aria-hidden="true">→</span>
-            </button>
-          </div>
-
-          <div className="panel how-panel">
-            <h2>{t.how}</h2>
-            <ol>
-              <li>{t.step1}</li>
-              <li>{t.step2}</li>
-              <li>{t.step3}</li>
-            </ol>
-          </div>
-
-          <footer>
-            {t.footer} · <a href="https://bluffly.live/">bluffly.live</a>
-          </footer>
-        </section>
-      )}
-
-      {screen === 'setup' && (
-        <section className="content-screen screen-enter">
-          <button
-            className="back-button"
-            type="button"
-            onClick={() => setScreen('home')}
-          >
-            {t.back}
-          </button>
-
-          <div className="eyebrow"><span />{t.setup}</div>
-          <h1 className="screen-title">{t.setup}</h1>
-
-          <div className="panel setup-panel">
-            <div className="field">
-              <label>{t.players}</label>
-
-              <div className="counter">
-                <button
-                  type="button"
-                  aria-label={t.remove}
-                  disabled={settings.playerCount <= 3}
-                  onClick={() => setCount(settings.playerCount - 1)}
-                >
-                  −
-                </button>
-
-                <strong>{settings.playerCount}</strong>
-
-                <button
-                  type="button"
-                  aria-label={t.add}
-                  disabled={settings.playerCount >= 20}
-                  onClick={() => setCount(settings.playerCount + 1)}
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <div className="field">
-              <label>{t.names}</label>
-
-              <div className="name-list">
-                {settings.names
-                  .slice(0, settings.playerCount)
-                  .map((name, index) => (
-                    <input
-                      key={index}
-                      value={name}
-                      maxLength={20}
-                      aria-label={`${t.names} ${index + 1}`}
-                      onChange={event => setName(index, event.target.value)}
-                    />
-                  ))}
-              </div>
-            </div>
-
-            <div className="field">
-              <label htmlFor="mode">{t.mode}</label>
-              <select
-                id="mode"
-                value={settings.mode}
-                onChange={event =>
-                  updateSettings({ mode: event.target.value as GameMode })
-                }
-              >
-                <option value="classic">{t.classic}</option>
-                <option value="double">{t.double}</option>
-                <option value="hard">{t.hardMode}</option>
-                <option value="sudden">{t.sudden}</option>
-                <option value="mystery">{t.mystery}</option>
-                <option value="extra">{t.extra}</option>
-                <option value="custom">{t.custom}</option>
-              </select>
-              <small>{t[`${settings.mode}Help`]}</small>
-            </div>
-
-            <div className="field">
-              <label htmlFor="impostors">{t.impostors}</label>
-              <select
-                id="impostors"
-                value={settings.mode === 'double' ? 2 : settings.impostorCount}
-                disabled={settings.mode === 'double'}
-                onChange={event =>
-                  updateSettings({ impostorCount: Number(event.target.value) })
-                }
-              >
-                {Array.from(
-                  { length: Math.min(6, settings.playerCount - 1) },
-                  (_, index) => index + 1
-                ).map(count => (
-                  <option value={count} key={count}>
-                    {count}{' '}
-                    {settings.language === 'fi'
-                      ? count === 1 ? 'huijari' : 'huijaria'
-                      : count === 1 ? 'impostor' : 'impostors'}
-                  </option>
-                ))}
-              </select>
-
-              <small>
-                {settings.language === 'fi'
-                  ? `Suositus ${recommendedImpostors(settings.playerCount)} huijaria tämän kokoiselle ryhmälle.`
-                  : `Recommended for this group: ${recommendedImpostors(settings.playerCount)} impostor(s).`}
-              </small>
-            </div>
-
-            <section
-              className="category-section"
-              aria-labelledby="category-title"
-            >
-              <div className="category-heading">
-                <div>
-                  <h2 id="category-title">{t.category}</h2>
-                  <p>{t.categoryHint}</p>
-                </div>
-              </div>
-
-              <div className="category-grid">
-                {categories.map(category => (
-                  <button
-                    key={category}
-                    type="button"
-                    className={`category-card ${
-                      settings.category === category ? 'selected' : ''
-                    }`}
-                    aria-pressed={settings.category === category}
-                    disabled={settings.mode === 'mystery'}
-                    onClick={() => updateSettings({ category })}
-                  >
-                    <span className="category-icon" aria-hidden="true">
-                      {categoryIcons[category]}
-                    </span>
-
-                    <span className="category-name">
-                      {category === 'all'
-                        ? t.allCategories
-                        : labels[category]}
-                    </span>
-
-                    {settings.category === category && (
-                      <span className="category-check" aria-hidden="true">
-                        ✓
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <div className="field">
-              <label htmlFor="difficulty">{t.difficulty}</label>
-              <select
-                id="difficulty"
-                value={settings.difficulty}
-                disabled={settings.mode === 'hard'}
-                onChange={event =>
-                  updateSettings({
-                    difficulty: event.target.value as Difficulty
-                  })
-                }
-              >
-                <option value="easy">{t.easy}</option>
-                <option value="medium">{t.medium}</option>
-                <option value="hard">{t.hard}</option>
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="rounds">{t.rounds}</label>
-              <select
-                id="rounds"
-                value={settings.rounds}
-                disabled={
-                  settings.mode === 'hard' || settings.mode === 'sudden'
-                }
-                onChange={event =>
-                  updateSettings({ rounds: Number(event.target.value) })
-                }
-              >
-                {[1, 2, 3].map(round => (
-                  <option value={round} key={round}>{round}</option>
-                ))}
-              </select>
-              <small>{t.roundsHelp}</small>
-            </div>
-
-            <div className="field">
-              <label htmlFor="voting">{t.voting}</label>
-              <select
-                id="voting"
-                value={settings.secretVoting ? 'secret' : 'open'}
-                onChange={event =>
-                  updateSettings({
-                    secretVoting: event.target.value === 'secret'
-                  })
-                }
-              >
-                <option value="secret">{t.secret}</option>
-                <option value="open">{t.open}</option>
-              </select>
-              <small>
-                {settings.secretVoting ? t.secretHelp : t.openHelp}
-              </small>
-            </div>
-
-            <div className="field">
-              <label htmlFor="win-rule">{t.winRule}</label>
-              <select
-                id="win-rule"
-                value={settings.catchAll ? 'all' : 'any'}
-                onChange={event =>
-                  updateSettings({ catchAll: event.target.value === 'all' })
-                }
-              >
-                <option value="any">{t.catchAny}</option>
-                <option value="all">{t.catchAll}</option>
-              </select>
-            </div>
-
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={settings.finalGuess}
-                onChange={event =>
-                  updateSettings({ finalGuess: event.target.checked })
-                }
-              />
-              <span>
-                <strong>{t.finalGuess}</strong>
-                <small>{t.guessHelp}</small>
-              </span>
-            </label>
-
-            {error && (
-              <p className="error-message" role="alert">{error}</p>
-            )}
-
-            <button
-              className="primary-button"
-              type="button"
-              disabled={busy}
-              onClick={startGame}
-            >
-              {busy ? '…' : t.start}
-            </button>
-
-            <p className="storage-note">{t.saved}</p>
-          </div>
-        </section>
-      )}
-
-      {screen === 'roles' && currentRole && (
-        <section className="content-screen screen-enter">
-          <div className="eyebrow"><span />{t.roleDistribution}</div>
-          <h1 className="screen-title">{t.pass}</h1>
-
-          <div className="panel game-panel">
-            <div className="card-kicker">
-              {t.player} {roleIndex + 1} / {players.length}
-            </div>
-
-            <div className="progress-track">
-              {players.map((player, index) => (
-                <span
-                  className={index <= roleIndex ? 'filled' : ''}
-                  key={player.id}
-                />
-              ))}
-            </div>
-
-            {!roleVisible ? (
-              <>
-                <div className="big-symbol" aria-hidden="true">◉</div>
-                <h2>{t.handTo}</h2>
-                <div className="player-name">{currentRole.name}</div>
-                <p>{t.private}</p>
-
-                <button
-                  className="primary-button"
-                  type="button"
-                  onClick={() => setRoleVisible(true)}
-                >
-                  {t.ready}
-                </button>
-              </>
-            ) : (
-              <>
-                <h2>{t.yourRole}</h2>
-
-                <div
-                  className={`role-reveal ${
-                    currentRole.impostor ? 'impostor-reveal' : ''
-                  }`}
-                >
-                  <div className="role-emoji" aria-hidden="true">
-                    {currentRole.impostor ? '🕵️' : '🔐'}
-                  </div>
-
-                  {currentRole.impostor ? (
-                    <>
-                      <strong>{t.impostor}</strong>
-                      <p>{t.noWord}</p>
-                      <small>{t.impostorTip}</small>
-                    </>
-                  ) : (
-                    <>
-                      <span className="card-kicker">{t.secretWord}</span>
-                      <strong className="secret-word">{word}</strong>
-                      <p>{t.remember}</p>
-                    </>
-                  )}
-                </div>
-
-                <button
-                  className="primary-button"
-                  type="button"
-                  onClick={passRole}
-                >
-                  {roleIndex + 1 === players.length
-                    ? t.startClues
-                    : t.hidePass}
-                </button>
-              </>
-            )}
-
-            <div className="privacy-note">{t.keepSecret}</div>
-          </div>
-        </section>
-      )}
-
-      {screen === 'clues' && players.length > 0 && (
-        <section className="content-screen screen-enter">
-          <div className="eyebrow">
-            <span />{t.round} {roundIndex + 1} / {actualRounds}
-          </div>
-          <h1 className="screen-title">{t.clueTitle}</h1>
-
-          <div className="panel game-panel">
-            <div className="big-symbol" aria-hidden="true">✦</div>
-            <p>{t.clueInstructions}</p>
-
-            {settings.mode === 'mystery' ? (
-              <span className="category-chip">{t.categoryHidden}</span>
-            ) : (
-              <span className="category-chip">
-                {t.categoryLabel}: {labels[secretCategory]}
-              </span>
-            )}
-
-            <div className="turn-card">
-              <span>{t.turn}</span>
-              <strong>{players[cluePlayerIndex]?.name}</strong>
-            </div>
-
-            <div className="player-order">
-              {players.map((_, offset) => {
-                const index = (startingIndex + offset) % players.length
-                const player = players[index]
-                const current = offset === turnIndex
-
-                return (
-                  <div
-                    className={`player-row ${current ? 'is-current' : ''}`}
-                    key={player.id}
-                  >
-                    <span className="player-number">{offset + 1}</span>
-                    <strong>{player.name}</strong>
-                    {current && <span className="turn-badge">{t.turn}</span>}
-                  </div>
-                )
-              })}
-            </div>
-
-            <button
-              className="primary-button"
-              type="button"
-              onClick={nextClueTurn}
-            >
-              {turnIndex + 1 < players.length
-                ? t.next
-                : roundIndex + 1 < actualRounds
-                  ? t.nextRound
-                  : t.goVote}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {screen === 'vote' && currentVoter && (
-        <section className="content-screen screen-enter">
-          <div className="eyebrow">
-            <span />{revoteIds ? t.tie : t.vote}
-          </div>
-          <h1 className="screen-title">{t.voteTitle}</h1>
-
-          <div className="panel game-panel">
-            {revoteIds && (
-              <div className="tie-notice">
-                <strong>{t.tie}</strong>
-                <p>{t.tieHelp}</p>
-                <div>
-                  {players
-                    .filter(player => revoteIds.includes(player.id))
-                    .map(player => player.name)
-                    .join(' · ')}
-                </div>
-              </div>
-            )}
-
-            <div className="big-symbol" aria-hidden="true">◎</div>
-            <p>{t.voteInstructions}</p>
-
-            <div className="vote-turn">
-              <span>{settings.secretVoting ? t.passTo : t.voter}</span>
-              <strong>{currentVoter.name}</strong>
-              {settings.secretVoting && <small>{t.private}</small>}
-            </div>
-
-            <div className="field">
-              <label htmlFor="vote-target">{t.select}</label>
-              <select
-                id="vote-target"
-                value={voteTarget}
-                onChange={event => setVoteTarget(event.target.value)}
-              >
-                <option value="">{t.select}</option>
-                {players
-                  .filter(player => player.id !== currentVoter.id)
-                  .filter(
-                    player => !revoteIds || revoteIds.includes(player.id)
-                  )
-                  .map(player => (
-                    <option value={player.id} key={player.id}>
-                      {player.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-
-            {settings.secretVoting ? (
-              <p className="storage-note">{t.votesHidden}</p>
-            ) : votes.length > 0 ? (
-              <div className="open-vote-list" aria-live="polite">
-                {votes.map(vote => (
-                  <div className="player-row" key={vote.voterId}>
-                    <strong>
-                      {players.find(player => player.id === vote.voterId)?.name}
-                    </strong>
-                    <span>→</span>
-                    <strong>
-                      {players.find(player => player.id === vote.targetId)?.name}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-
-            {error && (
-              <p className="error-message" role="alert">{error}</p>
-            )}
-
-            <button
-              className="primary-button"
-              type="button"
-              disabled={!voteTarget}
-              onClick={submitVote}
-            >
-              {voterIndex + 1 === players.length
-                ? revoteIds ? t.revote : t.revealVotes
-                : t.submit}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {screen === 'results' && outcome && (
-        <section className="content-screen screen-enter">
-          <div className="eyebrow"><span />{t.results}</div>
-
-          <h1 className="screen-title">
-            {outcome.winner === 'group' ? t.groupWins : t.impostorsWin}
-          </h1>
-
-          {outcome.reason === 'vote' &&
-          outcome.winner === 'group' &&
-          settings.finalGuess &&
-          caughtPlayers.length > 0 ? (
-            <div className="panel game-panel">
-              <div className="big-symbol" aria-hidden="true">🕵️</div>
-              <h2>{t.guessTitle}</h2>
-              <p>{t.guessPass}</p>
-
-              <div className="field">
-                <label htmlFor="guess-player">{t.passTo}</label>
-                <select
-                  id="guess-player"
-                  value={guessPlayerId}
-                  onChange={event => setGuessPlayerId(event.target.value)}
-                >
-                  {caughtPlayers.map(player => (
-                    <option value={player.id} key={player.id}>
-                      {player.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="field">
-                <label htmlFor="guess-input">{t.guessLabel}</label>
-                <input
-                  id="guess-input"
-                  value={guessInput}
-                  maxLength={80}
-                  onChange={event => setGuessInput(event.target.value)}
-                />
-              </div>
-
-              <button
-                className="primary-button"
-                type="button"
-                disabled={!guessInput.trim()}
-                onClick={submitGuess}
-              >
-                {t.lockGuess}
-              </button>
-
-              <button
-                className="secondary-button"
-                type="button"
-                onClick={() =>
-                  setOutcome({ ...outcome, reason: 'wrong-guess' })
-                }
-              >
-                {t.again}
-              </button>
-            </div>
-          ) : (
-            <div className="panel game-panel">
-              <div className="big-symbol" aria-hidden="true">
-                {outcome.winner === 'group' ? '✦' : '🕵️'}
-              </div>
-
-              {outcome.reason === 'correct-guess' && <p>{t.correct}</p>}
-              {outcome.reason === 'wrong-guess' && <p>{t.wrong}</p>}
-              <p>{t.wordWas}</p>
-              <div className="secret-word">{word}</div>
-
-              {caughtPlayers.length > 0 && (
-                <div className="result-group">
-                  <h2>{t.caught}</h2>
-                  {caughtPlayers.map(player => (
-                    <div
-                      className="player-row impostor-row"
-                      key={player.id}
-                    >
-                      <span>🕵️</span>
-                      <strong>{player.name}</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {uncaughtPlayers.length > 0 && (
-                <div className="result-group">
-                  <h2>{t.uncaught}</h2>
-                  {uncaughtPlayers.map(player => (
-                    <div className="player-row" key={player.id}>
-                      <span>🕵️</span>
-                      <strong>{player.name}</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="result-group">
-                <h2>{t.vote}</h2>
-                {[...voteCounts(outcome.votes).entries()].map(([id, count]) => (
-                  <div className="player-row" key={id}>
-                    <strong>
-                      {players.find(player => player.id === id)?.name}
-                    </strong>
-                    <span>{count}</span>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                className="primary-button"
-                type="button"
-                onClick={playAgain}
-              >
-                {t.again}
-              </button>
-
-              <button
-                className="secondary-button"
-                type="button"
-                onClick={() => setScreen('home')}
-              >
-                {t.home}
-              </button>
-            </div>
-          )}
-        </section>
-      )}
-    </main>
+export function chooseWord(
+  category: Category,
+  difficulty: Difficulty,
+  history: string[]
+): { word: Word; history: string[] } | null {
+  const categoryPool = WORDS.filter(
+    word => category === 'all' || word.category === category
   )
+
+  if (!categoryPool.length) return null
+
+  const exactPool = categoryPool.filter(word => word.difficulty === difficulty)
+  const pool = exactPool.length ? exactPool : categoryPool
+  const unused = pool.filter(word => !history.includes(word.id))
+  const candidates = unused.length ? unused : pool
+  const word = candidates[randomInt(candidates.length)]
+
+  if (!word) return null
+
+  return {
+    word,
+    history: [...history.filter(id => id !== word.id), word.id].slice(-500)
+  }
+}
+
+export function cleanNames(names: string[]): string[] {
+  return names.map(name => name.trim().replace(/\s+/g, ' '))
+}
+
+export function validateNames(
+  names: string[]
+): { ok: true; names: string[] } | { ok: false; reason: 'empty' | 'duplicate' } {
+  const cleaned = cleanNames(names)
+
+  if (cleaned.some(name => name.length === 0)) {
+    return { ok: false, reason: 'empty' }
+  }
+
+  const normalized = cleaned.map(name => name.toLocaleLowerCase())
+
+  if (new Set(normalized).size !== normalized.length) {
+    return { ok: false, reason: 'duplicate' }
+  }
+
+  return { ok: true, names: cleaned }
+}
+
+/**
+ * Oletussuositus: noin yksi huijari kuutta pelaajaa kohden,
+ * mutta vähintään yksi. Enintään kolmannes pelaajista voi olla huijareita.
+ */
+export function recommendedImpostors(playerCount: number): number {
+  const safePlayerCount = Math.max(3, Math.min(20, playerCount))
+  return Math.max(1, Math.min(
+    Math.ceil(safePlayerCount / 6),
+    Math.floor(safePlayerCount / 3)
+  ))
+}
+
+export function assignRoles(names: string[], impostorCount: number): Player[] {
+  if (names.length < 3) {
+    throw new Error('At least three players are required.')
+  }
+
+  const count = Math.max(1, Math.min(impostorCount, names.length - 1))
+  const impostorIndexes = new Set(
+    shuffle(names.map((_, index) => index)).slice(0, count)
+  )
+
+  return names.map((name, index) => ({
+    id: `player-${index + 1}`,
+    name,
+    impostor: impostorIndexes.has(index)
+  }))
+}
+
+export function voteCounts(votes: Vote[]): Map<string, number> {
+  const counts = new Map<string, number>()
+
+  for (const vote of votes) {
+    counts.set(vote.targetId, (counts.get(vote.targetId) ?? 0) + 1)
+  }
+
+  return counts
+}
+
+export function voteLeaders(votes: Vote[]): string[] {
+  const counts = voteCounts(votes)
+  if (!counts.size) return []
+
+  const maximum = Math.max(...counts.values())
+
+  return [...counts.entries()]
+    .filter(([, count]) => count === maximum)
+    .map(([id]) => id)
+}
+
+export function caughtImpostors(votes: Vote[], players: Player[]): string[] {
+  const impostors = new Set(
+    players.filter(player => player.impostor).map(player => player.id)
+  )
+
+  return voteLeaders(votes).filter(id => impostors.has(id))
+}
+
+export function groupWins(
+  votes: Vote[],
+  players: Player[],
+  catchAll: boolean
+): boolean {
+  const leaders = voteLeaders(votes)
+  if (!leaders.length) return false
+
+  const impostors = players
+    .filter(player => player.impostor)
+    .map(player => player.id)
+
+  const caught = leaders.filter(id => impostors.includes(id))
+
+  return catchAll
+    ? impostors.every(id => caught.includes(id))
+    : caught.length > 0
+}
+
+export function guessMatches(guess: string, word: string): boolean {
+  return guess.trim().localeCompare(word.trim(), undefined, {
+    sensitivity: 'base'
+  }) === 0
 }
