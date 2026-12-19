@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://bluffly.live
+
+Sitemap: https://bluffly.live/sitemap.xml
