@@ -767,6 +767,13 @@ footer a {
   font-weight: 800;
 }
 
+.brand-logo {
+  display: block;
+  width: 120px;
+  height: auto;
+  object-fit: contain;
+}
+
 .result-group {
   display: grid;
   gap: 8px;
