@@ -49,7 +49,8 @@ const translations = {
     homeEyebrow: 'A SOCIAL DEDUCTION PARTY GAME',
     homeTitle: 'TRUST NO ONE.',
     homeAccent: 'FIND THE IMPOSTOR.',
-    homeIntro: 'Everyone knows the secret word — except the impostor. Give clues, read the room, and catch the bluff.',
+    homeIntro:
+      'Everyone knows the secret word — except the impostor. Give clues, read the room, and catch the bluff.',
     play: 'START PLAYING',
     facts: '3–20 PLAYERS · ONE SHARED DEVICE · NO ACCOUNT NEEDED',
     how: 'HOW TO PLAY',
@@ -64,7 +65,8 @@ const translations = {
     remove: 'Remove player',
     impostors: 'IMPOSTORS',
     category: 'CHOOSE A WORD CATEGORY',
-    categoryHint: 'Choose a category. Word counts are hidden to keep the game a surprise.',
+    categoryHint:
+      'Choose a category. Word counts are hidden to keep the game a surprise.',
     allCategories: 'Surprise me',
     difficulty: 'DIFFICULTY',
     easy: 'Easy',
@@ -117,7 +119,8 @@ const translations = {
     keepSecret: 'KEEP YOUR ROLE SECRET',
     round: 'ROUND',
     clueTitle: 'TIME FOR CLUES',
-    clueInstructions: 'Go around the group. Say one clue connected to the secret word. Do not say the word itself.',
+    clueInstructions:
+      'Go around the group. Say one clue connected to the secret word. Do not say the word itself.',
     starting: 'Starting player',
     turn: 'YOUR TURN',
     next: 'NEXT PLAYER →',
@@ -125,7 +128,8 @@ const translations = {
     goVote: 'GO TO THE VOTE →',
     vote: 'FINAL VOTE',
     voteTitle: 'WHO IS THE IMPOSTOR?',
-    voteInstructions: 'Each player chooses one person they suspect. The answer stays hidden until voting is complete.',
+    voteInstructions:
+      'Each player chooses one person they suspect. The answer stays hidden until voting is complete.',
     voter: 'VOTING PLAYER',
     passTo: 'Pass the device to',
     select: 'Choose a player',
@@ -162,7 +166,8 @@ const translations = {
     homeEyebrow: 'SEURAPELI, JOSSA SELVITETÄÄN HUJARI',
     homeTitle: 'ÄLÄ LUOTA.',
     homeAccent: 'LÖYDÄ HUJARI.',
-    homeIntro: 'Kaikki tietävät salaisen sanan — paitsi huijari. Antakaa vihjeitä, lukekaa tilannetta ja paljastakaa bluffi.',
+    homeIntro:
+      'Kaikki tietävät salaisen sanan — paitsi huijari. Antakaa vihjeitä, lukekaa tilannetta ja paljastakaa bluffi.',
     play: 'ALOITA PELI',
     facts: '3–20 PELAAJAA · YKSI YHTEINEN LAITE · EI TILIÄ',
     how: 'NÄIN PELATAAN',
@@ -177,7 +182,8 @@ const translations = {
     remove: 'Vähennä pelaajaa',
     impostors: 'HUJAREITA',
     category: 'VALITSE SANAKATEGORIA',
-    categoryHint: 'Valitse kategoria. Sanamäärät on piilotettu yllätyksen säilyttämiseksi.',
+    categoryHint:
+      'Valitse kategoria. Sanamäärät on piilotettu yllätyksen säilyttämiseksi.',
     allCategories: 'Yllätä minut',
     difficulty: 'VAIKEUSTASO',
     easy: 'Helppo',
@@ -230,7 +236,8 @@ const translations = {
     keepSecret: 'PIDÄ ROOLISI SALASSA',
     round: 'KIERROS',
     clueTitle: 'VIHJEIDEN AIKA',
-    clueInstructions: 'Kiertäkää ryhmässä. Sanokaa yksi salaiseen sanaan liittyvä vihje. Itse sanaa ei saa sanoa.',
+    clueInstructions:
+      'Kiertäkää ryhmässä. Sanokaa yksi salaiseen sanaan liittyvä vihje. Itse sanaa ei saa sanoa.',
     starting: 'Aloittaja',
     turn: 'VUOROSSA',
     next: 'SEURAAVA PELAAJA →',
@@ -238,7 +245,8 @@ const translations = {
     goVote: 'SIIRRY ÄÄNESTYKSEEN →',
     vote: 'LOPPUÄÄNESTYS',
     voteTitle: 'KUKA ON HUJARI?',
-    voteInstructions: 'Jokainen valitsee yhden epäillyn. Oikeaa vastausta ei paljasteta ennen äänestyksen päättymistä.',
+    voteInstructions:
+      'Jokainen valitsee yhden epäillyn. Oikeaa vastausta ei paljasteta ennen äänestyksen päättymistä.',
     voter: 'ÄÄNESTÄJÄ',
     passTo: 'Anna laite pelaajalle',
     select: 'Valitse pelaaja',
@@ -470,12 +478,14 @@ export default function App() {
     let category = settings.category
 
     if (settings.mode === 'mystery' || category === 'all') {
-      const availableCategories = categories.filter(categoryItem =>
-        categoryItem !== 'all' &&
-        WORDS.some(item =>
-          item.category === categoryItem &&
-          item.difficulty === actualDifficulty
-        )
+      const availableCategories = categories.filter(
+        categoryItem =>
+          categoryItem !== 'all' &&
+          WORDS.some(
+            item =>
+              item.category === categoryItem &&
+              item.difficulty === actualDifficulty
+          )
       )
 
       if (availableCategories.length === 0) {
@@ -515,12 +525,10 @@ export default function App() {
       // The game works without saved word history.
     }
 
-    const impostorCount = settings.mode === 'double'
-      ? Math.min(2, settings.playerCount - 1)
-      : Math.min(
-          settings.impostorCount,
-          settings.playerCount - 1
-        )
+    const impostorCount =
+      settings.mode === 'double'
+        ? Math.min(2, settings.playerCount - 1)
+        : Math.min(settings.impostorCount, settings.playerCount - 1)
 
     const assigned = assignRoles(validation.names, impostorCount)
 
@@ -692,7 +700,9 @@ export default function App() {
               aria-pressed={settings.language === 'en'}
               onClick={() => changeLanguage('en')}
             >
-              <span className="flag" aria-hidden="true">🇬🇧</span>
+              <span className="flag" aria-hidden="true">
+                🇬🇧
+              </span>
               <span>EN</span>
             </button>
 
@@ -706,7 +716,9 @@ export default function App() {
               aria-pressed={settings.language === 'fi'}
               onClick={() => changeLanguage('fi')}
             >
-              <span className="flag" aria-hidden="true">🇫🇮</span>
+              <span className="flag" aria-hidden="true">
+                🇫🇮
+              </span>
               <span>FI</span>
             </button>
           </div>
@@ -715,17 +727,23 @@ export default function App() {
 
       {screen === 'home' && (
         <section className="home-screen screen-enter">
-          <div className="eyebrow"><span />{t.homeEyebrow}</div>
+          <div className="eyebrow">
+            <span />
+            {t.homeEyebrow}
+          </div>
 
           <h1>
-            {t.homeTitle}<br />
+            {t.homeTitle}
+            <br />
             <span className="gradient-text">{t.homeAccent}</span>
           </h1>
 
           <p className="intro">{t.homeIntro}</p>
 
           <div className="panel home-panel">
-            <div className="brand-symbol" aria-hidden="true">◈</div>
+            <div className="brand-symbol" aria-hidden="true">
+              ◈
+            </div>
             <div className="home-facts">{t.facts}</div>
 
             <button
@@ -733,7 +751,8 @@ export default function App() {
               type="button"
               onClick={() => setScreen('setup')}
             >
-              {t.play}<span aria-hidden="true">→</span>
+              {t.play}
+              <span aria-hidden="true">→</span>
             </button>
           </div>
 
@@ -762,7 +781,10 @@ export default function App() {
             {t.back}
           </button>
 
-          <div className="eyebrow"><span />{t.setup}</div>
+          <div className="eyebrow">
+            <span />
+            {t.setup}
+          </div>
           <h1 className="screen-title">{t.setup}</h1>
 
           <div className="panel setup-panel">
@@ -847,8 +869,12 @@ export default function App() {
                   <option value={count} key={count}>
                     {count}{' '}
                     {settings.language === 'fi'
-                      ? count === 1 ? 'huijari' : 'huijaria'
-                      : count === 1 ? 'impostor' : 'impostors'}
+                      ? count === 1
+                        ? 'huijari'
+                        : 'huijaria'
+                      : count === 1
+                        ? 'impostor'
+                        : 'impostors'}
                   </option>
                 ))}
               </select>
@@ -934,7 +960,9 @@ export default function App() {
                 }
               >
                 {[1, 2, 3].map(round => (
-                  <option value={round} key={round}>{round}</option>
+                  <option value={round} key={round}>
+                    {round}
+                  </option>
                 ))}
               </select>
               <small>{t.roundsHelp}</small>
@@ -988,7 +1016,9 @@ export default function App() {
             </label>
 
             {error && (
-              <p className="error-message" role="alert">{error}</p>
+              <p className="error-message" role="alert">
+                {error}
+              </p>
             )}
 
             <button
@@ -1007,7 +1037,10 @@ export default function App() {
 
       {screen === 'roles' && currentRole && (
         <section className="content-screen screen-enter">
-          <div className="eyebrow"><span />{t.roleDistribution}</div>
+          <div className="eyebrow">
+            <span />
+            {t.roleDistribution}
+          </div>
           <h1 className="screen-title">{t.pass}</h1>
 
           <div className="panel game-panel">
@@ -1026,7 +1059,9 @@ export default function App() {
 
             {!roleVisible ? (
               <>
-                <div className="big-symbol" aria-hidden="true">◉</div>
+                <div className="big-symbol" aria-hidden="true">
+                  ◉
+                </div>
                 <h2>{t.handTo}</h2>
                 <div className="player-name">{currentRole.name}</div>
                 <p>{t.private}</p>
@@ -1087,12 +1122,15 @@ export default function App() {
       {screen === 'clues' && players.length > 0 && (
         <section className="content-screen screen-enter">
           <div className="eyebrow">
-            <span />{t.round} {roundIndex + 1} / {actualRounds}
+            <span />
+            {t.round} {roundIndex + 1} / {actualRounds}
           </div>
           <h1 className="screen-title">{t.clueTitle}</h1>
 
           <div className="panel game-panel">
-            <div className="big-symbol" aria-hidden="true">✦</div>
+            <div className="big-symbol" aria-hidden="true">
+              ✦
+            </div>
             <p>{t.clueInstructions}</p>
 
             {settings.mode === 'mystery' ? (
@@ -1145,7 +1183,8 @@ export default function App() {
       {screen === 'vote' && currentVoter && (
         <section className="content-screen screen-enter">
           <div className="eyebrow">
-            <span />{revoteIds ? t.tie : t.vote}
+            <span />
+            {revoteIds ? t.tie : t.vote}
           </div>
           <h1 className="screen-title">{t.voteTitle}</h1>
 
@@ -1163,7 +1202,9 @@ export default function App() {
               </div>
             )}
 
-            <div className="big-symbol" aria-hidden="true">◎</div>
+            <div className="big-symbol" aria-hidden="true">
+              ◎
+            </div>
             <p>{t.voteInstructions}</p>
 
             <div className="vote-turn">
@@ -1212,7 +1253,9 @@ export default function App() {
             ) : null}
 
             {error && (
-              <p className="error-message" role="alert">{error}</p>
+              <p className="error-message" role="alert">
+                {error}
+              </p>
             )}
 
             <button
@@ -1222,7 +1265,9 @@ export default function App() {
               onClick={submitVote}
             >
               {voterIndex + 1 === players.length
-                ? revoteIds ? t.revote : t.revealVotes
+                ? revoteIds
+                  ? t.revote
+                  : t.revealVotes
                 : t.submit}
             </button>
           </div>
@@ -1231,7 +1276,10 @@ export default function App() {
 
       {screen === 'results' && outcome && (
         <section className="content-screen screen-enter">
-          <div className="eyebrow"><span />{t.results}</div>
+          <div className="eyebrow">
+            <span />
+            {t.results}
+          </div>
 
           <h1 className="screen-title">
             {outcome.winner === 'group' ? t.groupWins : t.impostorsWin}
@@ -1242,7 +1290,9 @@ export default function App() {
           settings.finalGuess &&
           caughtPlayers.length > 0 ? (
             <div className="panel game-panel">
-              <div className="big-symbol" aria-hidden="true">🕵️</div>
+              <div className="big-symbol" aria-hidden="true">
+                🕵️
+              </div>
               <h2>{t.guessTitle}</h2>
               <p>{t.guessPass}</p>
 
@@ -1330,14 +1380,16 @@ export default function App() {
 
               <div className="result-group">
                 <h2>{t.vote}</h2>
-                {[...voteCounts(outcome.votes).entries()].map(([id, count]) => (
-                  <div className="player-row" key={id}>
-                    <strong>
-                      {players.find(player => player.id === id)?.name}
-                    </strong>
-                    <span>{count}</span>
-                  </div>
-                ))}
+                {[...voteCounts(outcome.votes).entries()].map(
+                  ([id, count]) => (
+                    <div className="player-row" key={id}>
+                      <strong>
+                        {players.find(player => player.id === id)?.name}
+                      </strong>
+                      <span>{count}</span>
+                    </div>
+                  )
+                )}
               </div>
 
               <button
