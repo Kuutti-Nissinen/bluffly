@@ -69,10 +69,13 @@ a:focus-visible {
   align-items: center;
   justify-content: space-between;
   margin: 0 auto;
-  border-bottom: 1px solid rgba(249,250,251,.08);
+  border-bottom: 1px solid rgba(249, 250, 251, .08);
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   padding: 8px 0;
   border: 0;
   background: transparent;
@@ -83,7 +86,16 @@ a:focus-visible {
   letter-spacing: -1.5px;
 }
 
-.brand span { color: var(--purple); }
+.brand img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.brand span {
+  color: var(--text);
+}
 
 .language-control {
   display: flex;
