@@ -158,6 +158,9 @@ const translations = {
     unavailable: 'No words match this category and difficulty.',
     selfVote: 'You cannot vote for yourself.',
     footer: 'Made for friends. Built for a little mystery.',
+    footerCredit: 'Free and open-source · MIT License',
+    footerAuthor: 'Made by Kuutti Nissinen',
+    github: 'GitHub repository',
     categoryHidden: 'Mystery category',
     categoryLabel: 'CATEGORY'
   },
