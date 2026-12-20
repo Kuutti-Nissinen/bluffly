@@ -284,16 +284,89 @@ h1 {
   font-weight: 800;
 }
 
-footer {
+.site-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
   margin-top: 27px;
+  padding: 14px 0 4px;
+  border-top: 1px solid rgba(249, 250, 251, 0.08);
   color: #9CA3AF;
   font-size: 10px;
-  letter-spacing: .8px;
+  letter-spacing: 0.2px;
+  line-height: 1.5;
 }
 
-footer a {
+.footer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #9CA3AF;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.social-link:hover {
+  color: var(--text);
+}
+
+.social-icon {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.tiktok-icon {
+  fill: currentColor;
+}
+
+.instagram-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.instagram-dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+.footer-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px 10px;
+  text-align: right;
+}
+
+.footer-info a {
   color: var(--cyan);
   text-decoration: none;
+}
+
+.footer-info a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .site-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .footer-info {
+    justify-content: flex-start;
+    text-align: left;
+  }
 }
 
 .content-screen {
