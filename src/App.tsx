@@ -159,7 +159,7 @@ const translations = {
     selfVote: 'You cannot vote for yourself.',
     footer: 'Made for friends. Built for a little mystery.',
     footerCredit: 'Free and open-source · MIT License',
-footerAuthor: '· Made by Kuutti Nissinen',
+    footerAuthor: '· Made by Kuutti Nissinen',
     github: 'GitHub repository',
     categoryHidden: 'Mystery category',
     categoryLabel: 'CATEGORY'
@@ -278,11 +278,11 @@ footerAuthor: '· Made by Kuutti Nissinen',
     unavailable: 'Tälle kategorialle ja vaikeustasolle ei löytynyt sanoja.',
     selfVote: 'Et voi äänestää itseäsi.',
     footer: 'Tehty ystäville. Pientä mysteeriä varten.',
-footerCredit: 'Ilmainen ja avoimen lähdekoodin projekti · MIT-lisenssi',
-footerAuthor: 'Tekijä: Kuutti Nissinen',
-github: 'GitHub-repositorio',
-categoryHidden: 'Salainen kategoria',
-categoryLabel: 'KATEGORIA'
+    footerCredit: 'Ilmainen ja avoimen lähdekoodin projekti · MIT-lisenssi',
+    footerAuthor: 'Tekijä: Kuutti Nissinen',
+    github: 'GitHub-repositorio',
+    categoryHidden: 'Salainen kategoria',
+    categoryLabel: 'KATEGORIA'
   }
 } as const
 
@@ -357,7 +357,10 @@ function loadSettings(): Settings {
     return {
       ...fallback,
       ...saved,
-      language: saved.language === 'fi' ? 'fi' : fallback.language,
+      language:
+        saved.language === 'fi' || saved.language === 'en'
+          ? saved.language
+          : fallback.language,
       playerCount: count,
       names,
       impostorCount,
@@ -688,14 +691,18 @@ export default function App() {
           className="brand"
           type="button"
           onClick={() => setScreen('home')}
-          aria-label="Bluffly home"
         >
-          BLUFFLY<span>.</span>
+          <img src="/favicon/logo.webp" alt="" />
+          <span>BLUFFLY</span>
         </button>
 
         <div className="language-control">
           <span className="language-caption">{t.language}</span>
-          <div className="language-switch" role="group" aria-label={t.language}>
+          <div
+            className="language-switch"
+            role="group"
+            aria-label={t.language}
+          >
             <button
               type="button"
               className={
@@ -771,57 +778,57 @@ export default function App() {
             </ol>
           </div>
 
-         <footer className="site-footer">
-  <div className="footer-socials" aria-label="Bluffly social media">
-    <a
-      className="social-link"
-      href="https://www.tiktok.com/@blufflylive"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Bluffly TikTokissa"
-    >
-      <svg
-        className="social-icon tiktok-icon"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path d="M19.6 6.2a6.7 6.7 0 0 1-4-4.1V2h-4.2v13.8a2.9 2.9 0 1 1-2.9-2.9c.4 0 .8.1 1.1.2V8.8a7.2 7.2 0 1 0 6 7.1V9a10.8 10.8 0 0 0 4 1V6.2Z" />
-      </svg>
-      <span>@blufflylive</span>
-    </a>
+          <footer className="site-footer">
+            <div className="footer-socials" aria-label="Bluffly social media">
+              <a
+                className="social-link"
+                href="https://www.tiktok.com/@blufflylive"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Bluffly TikTokissa"
+              >
+                <svg
+                  className="social-icon tiktok-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M19.6 6.2a6.7 6.7 0 0 1-4-4.1V2h-4.2v13.8a2.9 2.9 0 1 1-2.9-2.9c.4 0 .8.1 1.1.2V8.8a7.2 7.2 0 1 0 6 7.1V9a10.8 10.8 0 0 0 4 1V6.2Z" />
+                </svg>
+                <span>@blufflylive</span>
+              </a>
 
-    <a
-      className="social-link"
-      href="https://www.instagram.com/blufflylive/"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Bluffly Instagramissa"
-    >
-      <svg
-        className="social-icon instagram-icon"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <rect x="3" y="3" width="18" height="18" rx="5" />
-        <circle cx="12" cy="12" r="4" />
-        <circle className="instagram-dot" cx="17.5" cy="6.7" r="1" />
-      </svg>
-      <span>@blufflylive</span>
-    </a>
-  </div>
+              <a
+                className="social-link"
+                href="https://www.instagram.com/blufflylive/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Bluffly Instagramissa"
+              >
+                <svg
+                  className="social-icon instagram-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle className="instagram-dot" cx="17.5" cy="6.7" r="1" />
+                </svg>
+                <span>@blufflylive</span>
+              </a>
+            </div>
 
-  <div className="footer-info">
-    <span>{t.footerCredit}</span>
-    <span>{t.footerAuthor}</span>
-    <a
-      href="https://github.com/Kuutti-Nissinen/bluffly/"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {t.github}
-    </a>
-  </div>
-</footer>
+            <div className="footer-info">
+              <span>{t.footerCredit}</span>
+              <span>{t.footerAuthor}</span>
+              <a
+                href="https://github.com/Kuutti-Nissinen/bluffly/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.github}
+              </a>
+            </div>
+          </footer>
         </section>
       )}
 
@@ -844,7 +851,6 @@ export default function App() {
           <div className="panel setup-panel">
             <div className="field">
               <label>{t.players}</label>
-
               <div className="counter">
                 <button
                   type="button"
@@ -854,9 +860,7 @@ export default function App() {
                 >
                   −
                 </button>
-
                 <strong>{settings.playerCount}</strong>
-
                 <button
                   type="button"
                   aria-label={t.add}
@@ -870,7 +874,6 @@ export default function App() {
 
             <div className="field">
               <label>{t.names}</label>
-
               <div className="name-list">
                 {settings.names
                   .slice(0, settings.playerCount)
@@ -966,13 +969,11 @@ export default function App() {
                     <span className="category-icon" aria-hidden="true">
                       {categoryIcons[category]}
                     </span>
-
                     <span className="category-name">
                       {category === 'all'
                         ? t.allCategories
                         : labels[category]}
                     </span>
-
                     {settings.category === category && (
                       <span className="category-check" aria-hidden="true">
                         ✓
@@ -1119,7 +1120,6 @@ export default function App() {
                 <h2>{t.handTo}</h2>
                 <div className="player-name">{currentRole.name}</div>
                 <p>{t.private}</p>
-
                 <button
                   className="primary-button"
                   type="button"
@@ -1131,7 +1131,6 @@ export default function App() {
             ) : (
               <>
                 <h2>{t.yourRole}</h2>
-
                 <div
                   className={`role-reveal ${
                     currentRole.impostor ? 'impostor-reveal' : ''
@@ -1409,10 +1408,7 @@ export default function App() {
                 <div className="result-group">
                   <h2>{t.caught}</h2>
                   {caughtPlayers.map(player => (
-                    <div
-                      className="player-row impostor-row"
-                      key={player.id}
-                    >
+                    <div className="player-row impostor-row" key={player.id}>
                       <span>🕵️</span>
                       <strong>{player.name}</strong>
                     </div>
