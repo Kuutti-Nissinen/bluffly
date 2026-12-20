@@ -278,8 +278,11 @@ const translations = {
     unavailable: 'Tälle kategorialle ja vaikeustasolle ei löytynyt sanoja.',
     selfVote: 'Et voi äänestää itseäsi.',
     footer: 'Tehty ystäville. Pientä mysteeriä varten.',
-    categoryHidden: 'Salainen kategoria',
-    categoryLabel: 'KATEGORIA'
+footerCredit: 'Ilmainen ja avoimen lähdekoodin projekti · MIT-lisenssi',
+footerAuthor: 'Tekijä: Kuutti Nissinen',
+github: 'GitHub-repositorio',
+categoryHidden: 'Salainen kategoria',
+categoryLabel: 'KATEGORIA'
   }
 } as const
 
@@ -768,9 +771,57 @@ export default function App() {
             </ol>
           </div>
 
-          <footer>
-            {t.footer} · <a href="https://bluffly.live/">bluffly.live</a>
-          </footer>
+         <footer className="site-footer">
+  <div className="footer-socials" aria-label="Bluffly social media">
+    <a
+      className="social-link"
+      href="https://www.tiktok.com/@blufflylive"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Bluffly TikTokissa"
+    >
+      <svg
+        className="social-icon tiktok-icon"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path d="M19.6 6.2a6.7 6.7 0 0 1-4-4.1V2h-4.2v13.8a2.9 2.9 0 1 1-2.9-2.9c.4 0 .8.1 1.1.2V8.8a7.2 7.2 0 1 0 6 7.1V9a10.8 10.8 0 0 0 4 1V6.2Z" />
+      </svg>
+      <span>@blufflylive</span>
+    </a>
+
+    <a
+      className="social-link"
+      href="https://www.instagram.com/blufflylive/"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Bluffly Instagramissa"
+    >
+      <svg
+        className="social-icon instagram-icon"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle className="instagram-dot" cx="17.5" cy="6.7" r="1" />
+      </svg>
+      <span>@blufflylive</span>
+    </a>
+  </div>
+
+  <div className="footer-info">
+    <span>{t.footerCredit}</span>
+    <span>{t.footerAuthor}</span>
+    <a
+      href="https://github.com/Kuutti-Nissinen/bluffly/"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {t.github}
+    </a>
+  </div>
+</footer>
         </section>
       )}
 
