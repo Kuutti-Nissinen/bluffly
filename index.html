@@ -1,100 +1,109 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta
-      name="google-site-verification"
-      content="RjIkMpqcehfua1loDdmNzsPcUaCVht7z-mpdz9IgTvQ"
-    />
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#090711" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="robots" content="index, follow" />
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <link rel="canonical" href="https://bluffly.live/" />
-    <link rel="alternate" hreflang="en" href="https://bluffly.live/" />
-    <link rel="alternate" hreflang="fi" href="https://bluffly.live/fi/" />
-    <link rel="alternate" hreflang="x-default" href="https://bluffly.live/" />
+  <title>Bluffly</title>
+  <meta
+    name="description"
+    content="Bluffly — a fun bluffing game to play with friends."
+  >
 
-    <meta
-      name="description"
-      content="Play Bluffly free in your browser — a social deduction party game for 3–10+ players sharing one device. No sign-up or downloads required. Open-source MIT game by Kuutti Nissinen."
-    />
-    <meta name="author" content="Kuutti Nissinen" />
+  <link rel="icon" href="/favicon/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon/favicon-96x96.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png">
+  <link rel="manifest" href="/favicon/site.webmanifest">
 
-    <link rel="icon" href="/favicon/favicon.ico" sizes="any" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="/favicon/favicon.svg"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="96x96"
-      href="/favicon/favicon-96x96.png"
-    />
-    <link
-      rel="apple-touch-icon"
-      href="/favicon/apple-touch-icon.png"
-    />
-    <link rel="manifest" href="/favicon/site.webmanifest" />
+  <link rel="alternate" hreflang="fi" href="/fi/">
+  <link rel="alternate" hreflang="en" href="/en/">
+  <link rel="alternate" hreflang="x-default" href="/fi/">
 
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Bluffly" />
-    <meta property="og:url" content="https://bluffly.live/" />
-    <meta
-      property="og:title"
-      content="Bluffly — Find the Impostor | Free Party Game"
-    />
-    <meta
-      property="og:description"
-      content="Play Bluffly free on one shared device for 3–10+ players. No account or download needed — just open and play."
-    />
-    <meta property="og:locale" content="en_US" />
-    <meta property="og:locale:alternate" content="fi_FI" />
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #10111a;
+      color: #f7f7fb;
+    }
 
-    <meta name="twitter:card" content="summary" />
-    <meta
-      name="twitter:title"
-      content="Bluffly — Find the Impostor | Free Party Game"
-    />
-    <meta
-      name="twitter:description"
-      content="Free single-device social deduction party game for 3–10+ players. No sign-up required."
-    />
+    * {
+      box-sizing: border-box;
+    }
 
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "VideoGame",
-        "name": "Bluffly",
-        "url": "https://bluffly.live/",
-        "description": "Browser-based social deduction party game played on a single device.",
-        "genre": ["Party Game", "Social Deduction"],
-        "playMode": "MultiPlayer",
-        "applicationCategory": "Game",
-        "operatingSystem": "Web Browser",
-        "inLanguage": ["en", "fi"],
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "EUR"
-        }
-      }
-    </script>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(ellipse at 50% 0%, #34265c 0, transparent 55%),
+        #10111a;
+    }
 
-    <title>Bluffly — Find the Impostor | Free Browser Party Game</title>
-  </head>
+    main {
+      width: min(100%, 680px);
+      text-align: center;
+    }
 
-  <body>
-    <noscript>
-      Bluffly requires JavaScript to play. / Bluffly tarvitsee JavaScriptin
-      toimiakseen.
-    </noscript>
+    .logo {
+      display: block;
+      width: min(260px, 70vw);
+      height: auto;
+      margin: 0 auto 28px;
+    }
 
-    <div id="root"></div>
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      line-height: 1;
+    }
 
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+    p {
+      margin: 0 auto 28px;
+      color: #c8c6d6;
+      font-size: clamp(1rem, 3vw, 1.25rem);
+      line-height: 1.6;
+    }
+
+    .language {
+      display: inline-flex;
+      gap: 12px;
+      align-items: center;
+      color: #c8c6d6;
+      font-size: 0.95rem;
+    }
+
+    a {
+      color: #d8c6ff;
+    }
+
+    a:hover {
+      color: #fff;
+    }
+
+    .language a[aria-current="page"] {
+      color: #fff;
+      font-weight: 700;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <img class="logo" src="/favicon/logo.webp" alt="Bluffly logo">
+
+    <h1>Bluffly</h1>
+    <p>A fun bluffing game to play with friends.</p>
+
+    <nav class="language" aria-label="Language selection">
+      <a href="/fi/" lang="fi">Suomi</a>
+      <span aria-hidden="true">|</span>
+      <a href="/en/" lang="en" aria-current="page">English</a>
+    </nav>
+  </main>
+</body>
 </html>
