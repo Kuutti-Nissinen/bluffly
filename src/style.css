@@ -878,6 +878,15 @@ h1 {
   background: rgba(244,63,94,.12);
 }
 
+.home-panel .primary-button {
+  background: linear-gradient(105deg, #f97316, #fb923c);
+  box-shadow: 0 8px 24px rgba(249, 115, 22, .25);
+}
+
+.home-panel .primary-button:hover:not(:disabled) {
+  box-shadow: 0 11px 29px rgba(249, 115, 22, .3);
+}
+
 .secondary-button {
   width: 100%;
   min-height: 50px;
