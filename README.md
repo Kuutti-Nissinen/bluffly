@@ -29,7 +29,7 @@ A browser-based social deduction party game designed to be played together using
 Make sure you have **Node.js** and **npm** installed on your machine.
 
 ```bash
-git clone https://github.com
+git clone https://github.com/kuutti-nissinen/bluffly.git
 cd bluffly
 npm install
 npm run dev
