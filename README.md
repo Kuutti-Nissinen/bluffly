@@ -46,15 +46,16 @@ npm run build
 ```text
 bluffly/
 ├── .github/
+│   └── workflows/
+├── fi/
+├── public/
 ├── src/
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── style.css
+├── LICENSE
+├── README.md
 ├── index.html
 ├── package.json
 ├── tsconfig.json
-├── vite.config.ts
-└── LICENSE
+└── vite.config.ts
 ```
 
 ## 📄 License
