@@ -9,9 +9,6 @@ A browser-based social deduction party game designed to be played together using
 
 🌐 **Play online:** [bluffly.live](https://bluffly.live)
 
-<!-- Lisää ruutukaappaus tai GIF-animaatio kun se on valmis:
-![Bluffly Gameplay](./assets/gameplay.gif)
--->
 
 ## 🎮 How to Play
 
