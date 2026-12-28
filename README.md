@@ -1,4 +1,3 @@
-
 # Bluffly
 
 A free, open-source social deduction party game played together on one device.
