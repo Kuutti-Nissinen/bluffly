@@ -1,71 +1,81 @@
+
 # Bluffly
 
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+A free, open-source social deduction party game played together on one device.
 
-A browser-based social deduction party game designed to be played together using a single device. Every participant receives the same secret word, except for one person—the **impostor**—who tries to blend in without knowing what the word is.
+🌐 **Play:** https://bluffly.live
 
-🌐 **Play online:** [bluffly.live](https://bluffly.live)
+## Features
 
+- 🎮 3–20 players on one shared device
+- 🕵️ Find the impostor through clues and voting
+- 🌍 English and Finnish languages
+- 🎭 Multiple game modes
+- ⚙️ Customizable game settings
+- 🔒 Private role reveals
+- 🗳️ Secret and open voting
+- 📱 No downloads or registration required
+- 🆓 Free to play
 
-## 🎮 How to Play
+## How to Play
 
-1. **Assign roles:** Hand the device around so each player can privately view either the secret word or the impostor status.
-2. **Give hints:** Go around the group and say a single word connected to the secret term. The impostor must bluff and guess the context from others' clues.
-3. **Cast votes:** After everyone has given a clue, point at the player you suspect is bluffing on the count of three.
-4. **Check results:** Uncover the roles to see if the group successfully identified the impostor!
+1. Enter the players' names.
+2. Choose your game settings.
+3. Pass the device around so everyone can secretly reveal their role.
+4. Give clues related to the secret word.
+5. Vote for the suspected impostor.
+6. Reveal the results and find out who won!
 
-## ✨ Key Features
+## Local Development
 
-- **Instant access:** Completely free to play right in your web browser without downloads or sign-ups.
-- **Single-device multiplayer:** Built specifically for in-person gatherings sharing one phone.
-- **Group size:** Ideal for **3–10+ players** (adjusts easily to small and large parties).
-- **Languages:** Includes word lists in **English** and **Finnish**.
+Requirements:
+- Node.js
+- npm
 
-## 💻 Local Setup
-
-Make sure you have **Node.js** and **npm** installed on your machine.
+Clone the repository:
 
 ```bash
-git clone https://github.com/kuutti-nissinen/bluffly.git
+git clone https://github.com/Kuutti-Nissinen/bluffly.git
 cd bluffly
 npm install
 npm run dev
 ```
 
-To generate a production bundle, run:
+Build for production:
 
 ```bash
+npm run typecheck
 npm run build
 ```
 
-## 📂 Repository Overview
+## Technology
 
-```text
-bluffly/
-├── .github/
-│   └── workflows/
-├── fi/
-├── public/
-├── src/
-├── LICENSE
-├── README.md
-├── index.html
-├── package.json
-├── tsconfig.json
-└── vite.config.ts
-```
+- React
+- TypeScript
+- Vite
+- CSS
 
-## 📄 License
+## Languages
 
-Distributed under the [MIT License](./LICENSE).
+Bluffly supports:
+- English
+- Finnish
 
-## 👤 Author
+## Privacy
 
-Developed by **[Kuutti Nissinen](https://github.com/kuutti-nissinen)**
+Bluffly is designed as a single-device game without user accounts.
 
----
+See the website for the current privacy policy.
 
-*Built for fun, good company, and a touch of deception. 🕵️*
+## License
+
+This project is distributed under the MIT License.
+
+See [LICENSE](LICENSE).
+
+## Author
+
+Created by Kuutti Nissinen.
+
+Website: https://bluffly.live
+GitHub: https://github.com/Kuutti-Nissinen/bluffly
