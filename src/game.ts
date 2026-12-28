@@ -50,12 +50,12 @@ export interface WordSelection {
 
 export type NameValidationResult =
   | { ok: true; names: string[] }
-  | { ok: false; reason: 'empty' | 'duplicate' | 'too_many' }
+  | {
+      ok: false
+      reason: 'empty' | 'duplicate' | 'too_many' | 'too_few' | 'too_long'
+    }
 
-export type GuessResult =
-  | 'correct'
-  | 'incorrect'
-  | 'empty'
+export type GuessResult = 'correct' | 'incorrect' | 'empty'
 
 type WordSeed = readonly [
   Exclude<Category, 'all'>,
@@ -70,10 +70,28 @@ export const MAX_IMPOSTORS = 19
 export const MAX_HISTORY = 500
 export const MAX_PLAYER_NAME_LENGTH = 24
 
-export const CATEGORY_LABELS: Record<
-  Language,
-  Record<Category, string>
-> = {
+const UINT32_RANGE = 0x1_0000_0000
+
+const VALID_CATEGORIES = new Set<Exclude<Category, 'all'>>([
+  'animals',
+  'food',
+  'places',
+  'objects',
+  'nature',
+  'technology',
+  'sports',
+  'entertainment',
+  'travel',
+  'science'
+])
+
+const VALID_DIFFICULTIES = new Set<Difficulty>([
+  'easy',
+  'medium',
+  'hard'
+])
+
+export const CATEGORY_LABELS: Record<Language, Record<Category, string>> = {
   fi: {
     all: 'Kaikki kategoriat',
     animals: 'Eläimet',
@@ -102,10 +120,7 @@ export const CATEGORY_LABELS: Record<
   }
 }
 
-export const DIFFICULTY_LABELS: Record<
-  Language,
-  Record<Difficulty, string>
-> = {
+export const DIFFICULTY_LABELS: Record<Language, Record<Difficulty, string>> = {
   fi: {
     easy: 'Helppo',
     medium: 'Keskitaso',
@@ -118,10 +133,7 @@ export const DIFFICULTY_LABELS: Record<
   }
 }
 
-export const GAME_MODE_LABELS: Record<
-  Language,
-  Record<GameMode, string>
-> = {
+export const GAME_MODE_LABELS: Record<Language, Record<GameMode, string>> = {
   fi: {
     classic: 'Klassinen',
     double: 'Kaksoishuijari',
@@ -146,7 +158,7 @@ export const GAME_MODE_LABELS: Record<
 // WORD DATABASE
 // --------------------------------------------------
 
-const WORD_SEEDS: WordSeed[] = [
+const WORD_SEEDS: readonly WordSeed[] = [
   // ANIMALS
   ['animals', 'easy', 'Kissa', 'Cat'],
   ['animals', 'easy', 'Koira', 'Dog'],
@@ -187,7 +199,7 @@ const WORD_SEEDS: WordSeed[] = [
   ['animals', 'medium', 'Sarvikuono', 'Rhinoceros'],
   ['animals', 'medium', 'Laama', 'Llama'],
   ['animals', 'medium', 'Mäyrä', 'Badger'],
-  ['animals', 'medium', 'Saukkko', 'Otter'],
+  ['animals', 'medium', 'Saukko', 'Otter'],
   ['animals', 'medium', 'Majava', 'Beaver'],
   ['animals', 'medium', 'Riikinkukko', 'Peacock'],
   ['animals', 'medium', 'Kenguru', 'Kangaroo'],
@@ -581,61 +593,68 @@ const WORD_SEEDS: WordSeed[] = [
 // WORD DATABASE EXPORT
 // --------------------------------------------------
 
-export const WORDS: Word[] = WORD_SEEDS.map(
-  ([category, difficulty, fi, en], index) => ({
-    id: `${category}-${index + 1}`,
-    category,
-    difficulty,
-    fi,
-    en
-  })
+export const WORDS: readonly Word[] = Object.freeze(
+  WORD_SEEDS.map(([category, difficulty, fi, en], index) =>
+    Object.freeze({
+      id: `${category}-${index + 1}`,
+      category,
+      difficulty,
+      fi,
+      en
+    })
+  )
 )
 
 export const WORD_COUNT = WORDS.length
 
-export const WORDS_BY_CATEGORY: Record<
-  Exclude<Category, 'all'>,
-  readonly Word[]
-> = {
-  animals: WORDS.filter(word => word.category === 'animals'),
-  food: WORDS.filter(word => word.category === 'food'),
-  places: WORDS.filter(word => word.category === 'places'),
-  objects: WORDS.filter(word => word.category === 'objects'),
-  nature: WORDS.filter(word => word.category === 'nature'),
-  technology: WORDS.filter(word => word.category === 'technology'),
-  sports: WORDS.filter(word => word.category === 'sports'),
-  entertainment: WORDS.filter(word => word.category === 'entertainment'),
-  travel: WORDS.filter(word => word.category === 'travel'),
-  science: WORDS.filter(word => word.category === 'science')
-}
+export const WORDS_BY_CATEGORY: Readonly<
+  Record<Exclude<Category, 'all'>, readonly Word[]>
+> = Object.freeze({
+  animals: Object.freeze(WORDS.filter(word => word.category === 'animals')),
+  food: Object.freeze(WORDS.filter(word => word.category === 'food')),
+  places: Object.freeze(WORDS.filter(word => word.category === 'places')),
+  objects: Object.freeze(WORDS.filter(word => word.category === 'objects')),
+  nature: Object.freeze(WORDS.filter(word => word.category === 'nature')),
+  technology: Object.freeze(WORDS.filter(word => word.category === 'technology')),
+  sports: Object.freeze(WORDS.filter(word => word.category === 'sports')),
+  entertainment: Object.freeze(
+    WORDS.filter(word => word.category === 'entertainment')
+  ),
+  travel: Object.freeze(WORDS.filter(word => word.category === 'travel')),
+  science: Object.freeze(WORDS.filter(word => word.category === 'science'))
+})
 
 // --------------------------------------------------
 // RANDOM NUMBER GENERATION
 // --------------------------------------------------
 
 export function randomInt(max: number): number {
-  if (!Number.isSafeInteger(max) || max <= 0) {
-    throw new RangeError('Maximum must be a positive safe integer.')
+  if (
+    !Number.isSafeInteger(max) ||
+    max <= 0 ||
+    max > UINT32_RANGE
+  ) {
+    throw new RangeError(
+      'Maximum must be a positive safe integer no greater than 2^32.'
+    )
   }
 
   const cryptoObject = globalThis.crypto
 
-  if (cryptoObject?.getRandomValues) {
-    const range = 0x1_0000_0000
-    const limit = Math.floor(range / max) * max
-    const buffer = new Uint32Array(1)
-
-    let value: number
-
-    do {
-      cryptoObject.getRandomValues(buffer)
-      value = buffer[0]
-    } while (value >= limit)
-
-    return value % max
+  if (typeof cryptoObject?.getRandomValues !== 'function') {
+    throw new Error('Web Crypto is required for secure random numbers.')
   }
 
-  return Math.floor(Math.random() * max)
+  const limit = Math.floor(UINT32_RANGE / max) * max
+  const buffer = new Uint32Array(1)
+  let value: number
+
+  do {
+    cryptoObject.getRandomValues(buffer)
+    value = buffer[0]
+  } while (value >= limit)
+
+  return value % max
 }
 
 // --------------------------------------------------
@@ -647,11 +666,7 @@ export function shuffle<T>(input: readonly T[]): T[] {
 
   for (let index = values.length - 1; index > 0; index--) {
     const other = randomInt(index + 1)
-
-    ;[values[index], values[other]] = [
-      values[other],
-      values[index]
-    ]
+    ;[values[index], values[other]] = [values[other], values[index]]
   }
 
   return values
@@ -669,36 +684,24 @@ export function chooseWord(
   const categoryPool =
     category === 'all'
       ? WORDS
-      : WORDS_BY_CATEGORY[category]
+      : WORDS_BY_CATEGORY[category as Exclude<Category, 'all'>]
 
-  if (!categoryPool.length) return null
+  if (!categoryPool?.length) return null
 
-  const exactPool = categoryPool.filter(
-    word => word.difficulty === difficulty
-  )
-
-  const pool = exactPool.length
-    ? exactPool
-    : categoryPool
-
+  const exactPool = categoryPool.filter(word => word.difficulty === difficulty)
+  const pool = exactPool.length > 0 ? exactPool : categoryPool
   const used = new Set(history)
+  let candidates = pool.filter(word => !used.has(word.id))
 
-  let candidates = pool.filter(
-    word => !used.has(word.id)
-  )
-
-  if (!candidates.length) {
-    candidates = pool
-  }
+  if (candidates.length === 0) candidates = [...pool]
+  if (candidates.length === 0) return null
 
   const word = candidates[randomInt(candidates.length)]
+  const nextHistory = history.filter(id => id !== word.id)
 
   return {
     word,
-    history: [
-      ...history.filter(id => id !== word.id),
-      word.id
-    ].slice(-MAX_HISTORY)
+    history: [...nextHistory, word.id].slice(-MAX_HISTORY)
   }
 }
 
@@ -706,32 +709,21 @@ export function chooseWord(
 // WORD HELPERS
 // --------------------------------------------------
 
-export function getWord(
-  id: string
-): Word | undefined {
+export function getWord(id: string): Word | undefined {
   return WORDS.find(word => word.id === id)
 }
 
-export function getWordsByDifficulty(
-  difficulty: Difficulty
-): Word[] {
-  return WORDS.filter(
-    word => word.difficulty === difficulty
-  )
+export function getWordsByDifficulty(difficulty: Difficulty): Word[] {
+  return WORDS.filter(word => word.difficulty === difficulty)
 }
 
-export function getWordsByCategory(
-  category: Category
-): Word[] {
+export function getWordsByCategory(category: Category): Word[] {
   return category === 'all'
     ? [...WORDS]
-    : [...WORDS_BY_CATEGORY[category]]
+    : [...WORDS_BY_CATEGORY[category as Exclude<Category, 'all'>]]
 }
 
-export function getWordTranslation(
-  word: Word,
-  language: Language
-): string {
+export function getWordTranslation(word: Word, language: Language): string {
   return word[language]
 }
 
@@ -739,78 +731,66 @@ export function getWordTranslation(
 // PLAYER NAME MANAGEMENT
 // --------------------------------------------------
 
-export function cleanNames(
-  names: readonly string[]
-): string[] {
+function isString(value: unknown): value is string {
+  return typeof value === 'string'
+}
+
+export function cleanNames(names: readonly string[]): string[] {
+  if (!Array.isArray(names)) return []
+
   return names.map(name =>
-    name
-      .normalize('NFC')
-      .trim()
-      .replace(/\s+/g, ' ')
+    isString(name)
+      ? name.normalize('NFC').trim().replace(/\s+/gu, ' ')
+      : ''
   )
 }
 
-export function validateNames(
-  names: readonly string[]
-): NameValidationResult {
+export function validateNames(names: readonly string[]): NameValidationResult {
+  if (!Array.isArray(names)) {
+    return { ok: false, reason: 'empty' }
+  }
+
+  if (names.length === 0) {
+    return { ok: false, reason: 'empty' }
+  }
+
   if (names.length < MIN_PLAYERS) {
-    return {
-      ok: false,
-      reason: 'empty'
-    }
+    return { ok: false, reason: 'too_few' }
   }
 
   if (names.length > MAX_PLAYERS) {
-    return {
-      ok: false,
-      reason: 'too_many'
-    }
+    return { ok: false, reason: 'too_many' }
+  }
+
+  if (!names.every(isString)) {
+    return { ok: false, reason: 'empty' }
   }
 
   const cleaned = cleanNames(names)
 
-  if (
-    cleaned.some(
-      name =>
-        name.length === 0 ||
-        name.length > MAX_PLAYER_NAME_LENGTH
-    )
-  ) {
-    return {
-      ok: false,
-      reason: 'empty'
-    }
+  if (cleaned.some(name => name.length === 0)) {
+    return { ok: false, reason: 'empty' }
   }
 
-  const normalized = cleaned.map(name =>
-    name.toLocaleLowerCase()
-  )
-
-  if (
-    new Set(normalized).size !== normalized.length
-  ) {
-    return {
-      ok: false,
-      reason: 'duplicate'
-    }
+  if (cleaned.some(name => [...name].length > MAX_PLAYER_NAME_LENGTH)) {
+    return { ok: false, reason: 'too_long' }
   }
 
-  return {
-    ok: true,
-    names: cleaned
+  const normalized = cleaned.map(name => name.toLocaleLowerCase('fi-FI'))
+
+  if (new Set(normalized).size !== normalized.length) {
+    return { ok: false, reason: 'duplicate' }
   }
+
+  return { ok: true, names: cleaned }
 }
 
 // --------------------------------------------------
 // IMPOSTOR COUNT
 // --------------------------------------------------
 
-export function recommendedImpostors(
-  playerCount: number
-): number {
-  if (!Number.isFinite(playerCount)) {
-    return 1
-  }
+export function recommendedImpostors(playerCount: number): number {
+  if (!Number.isFinite(playerCount)) return 1
 
   const safeCount = Math.max(
     MIN_PLAYERS,
@@ -819,10 +799,7 @@ export function recommendedImpostors(
 
   return Math.max(
     1,
-    Math.min(
-      Math.ceil(safeCount / 6),
-      Math.floor(safeCount / 3)
-    )
+    Math.min(Math.ceil(safeCount / 6), Math.floor(safeCount / 3))
   )
 }
 
@@ -836,7 +813,8 @@ export function validateImpostorCount(
     playerCount >= MIN_PLAYERS &&
     playerCount <= MAX_PLAYERS &&
     impostorCount >= 1 &&
-    impostorCount < playerCount
+    impostorCount < playerCount &&
+    impostorCount <= MAX_IMPOSTORS
   )
 }
 
@@ -851,24 +829,15 @@ export function assignRoles(
   const validation = validateNames(names)
 
   if (!validation.ok) {
-    throw new Error(
-      `Invalid player list: ${validation.reason}`
-    )
+    throw new Error(`Invalid player list: ${validation.reason}`)
   }
 
-  if (
-    !validateImpostorCount(
-      names.length,
-      impostorCount
-    )
-  ) {
+  if (!validateImpostorCount(validation.names.length, impostorCount)) {
     throw new Error('Invalid impostor count.')
   }
 
   const impostorIndexes = new Set(
-    shuffle(
-      names.map((_, index) => index)
-    ).slice(0, impostorCount)
+    shuffle(validation.names.map((_, index) => index)).slice(0, impostorCount)
   )
 
   return validation.names.map((name, index) => ({
@@ -882,15 +851,11 @@ export function assignRoles(
 // PLAYER HELPERS
 // --------------------------------------------------
 
-export function getImpostors(
-  players: readonly Player[]
-): Player[] {
+export function getImpostors(players: readonly Player[]): Player[] {
   return players.filter(player => player.impostor)
 }
 
-export function getCrewmates(
-  players: readonly Player[]
-): Player[] {
+export function getCrewmates(players: readonly Player[]): Player[] {
   return players.filter(player => !player.impostor)
 }
 
@@ -898,9 +863,7 @@ export function findPlayer(
   players: readonly Player[],
   playerId: string
 ): Player | undefined {
-  return players.find(
-    player => player.id === playerId
-  )
+  return players.find(player => player.id === playerId)
 }
 
 // --------------------------------------------------
@@ -909,16 +872,33 @@ export function findPlayer(
 
 export function validateVotes(
   votes: readonly Vote[],
-  players: readonly Player[]
+  players: readonly Player[],
+  requireAllPlayers = false
 ): boolean {
-  const playerIds = new Set(
-    players.map(player => player.id)
-  )
+  if (!Array.isArray(votes) || !Array.isArray(players)) return false
+
+  const playerIds = new Set<string>()
+
+  for (const player of players) {
+    if (
+      !player ||
+      typeof player.id !== 'string' ||
+      player.id.length === 0 ||
+      playerIds.has(player.id)
+    ) {
+      return false
+    }
+
+    playerIds.add(player.id)
+  }
 
   const voters = new Set<string>()
 
   for (const vote of votes) {
     if (
+      !vote ||
+      typeof vote.voterId !== 'string' ||
+      typeof vote.targetId !== 'string' ||
       !playerIds.has(vote.voterId) ||
       !playerIds.has(vote.targetId) ||
       vote.voterId === vote.targetId ||
@@ -930,38 +910,29 @@ export function validateVotes(
     voters.add(vote.voterId)
   }
 
-  return true
+  return !requireAllPlayers || voters.size === playerIds.size
 }
 
 // --------------------------------------------------
 // VOTE COUNTING
 // --------------------------------------------------
 
-export function voteCounts(
-  votes: readonly Vote[]
-): Map<string, number> {
+export function voteCounts(votes: readonly Vote[]): Map<string, number> {
   const counts = new Map<string, number>()
 
   for (const vote of votes) {
-    counts.set(
-      vote.targetId,
-      (counts.get(vote.targetId) ?? 0) + 1
-    )
+    counts.set(vote.targetId, (counts.get(vote.targetId) ?? 0) + 1)
   }
 
   return counts
 }
 
-export function voteLeaders(
-  votes: readonly Vote[]
-): string[] {
+export function voteLeaders(votes: readonly Vote[]): string[] {
   const counts = voteCounts(votes)
 
-  if (!counts.size) return []
+  if (counts.size === 0) return []
 
-  const maximum = Math.max(
-    ...counts.values()
-  )
+  const maximum = Math.max(...counts.values())
 
   return [...counts.entries()]
     .filter(([, count]) => count === maximum)
@@ -976,15 +947,13 @@ export function caughtImpostors(
   votes: readonly Vote[],
   players: readonly Player[]
 ): string[] {
+  if (!validateVotes(votes, players)) return []
+
   const impostors = new Set(
-    players
-      .filter(player => player.impostor)
-      .map(player => player.id)
+    players.filter(player => player.impostor).map(player => player.id)
   )
 
-  return voteLeaders(votes).filter(
-    id => impostors.has(id)
-  )
+  return voteLeaders(votes).filter(id => impostors.has(id))
 }
 
 // --------------------------------------------------
@@ -996,21 +965,19 @@ export function groupWins(
   players: readonly Player[],
   catchAll: boolean
 ): boolean {
-  if (!players.length || !votes.length) {
+  if (
+    !Array.isArray(players) ||
+    players.length === 0 ||
+    !validateVotes(votes, players, true)
+  ) {
     return false
   }
 
-  const impostors = players.filter(
-    player => player.impostor
-  )
+  const impostors = players.filter(player => player.impostor)
 
-  if (!impostors.length) {
-    return false
-  }
+  if (impostors.length === 0) return false
 
-  const caught = new Set(
-    caughtImpostors(votes, players)
-  )
+  const caught = new Set(caughtImpostors(votes, players))
 
   return catchAll
     ? impostors.every(player => caught.has(player.id))
@@ -1021,67 +988,67 @@ export function impostorsWin(
   players: readonly Player[],
   eliminatedIds: readonly string[]
 ): boolean {
-  const impostors = players.filter(
-    player => player.impostor
-  )
+  if (!Array.isArray(players) || !Array.isArray(eliminatedIds)) return false
 
-  if (!impostors.length) return false
+  const playerIds = new Set<string>()
+
+  for (const player of players) {
+    if (
+      !player ||
+      typeof player.id !== 'string' ||
+      player.id.length === 0 ||
+      playerIds.has(player.id)
+    ) {
+      return false
+    }
+
+    playerIds.add(player.id)
+  }
+
+  const impostors = players.filter(player => player.impostor)
+
+  if (impostors.length === 0) return false
 
   const eliminated = new Set(eliminatedIds)
 
-  return impostors.every(
-    player => eliminated.has(player.id)
-  )
+  if ([...eliminated].some(id => typeof id !== 'string' || !playerIds.has(id))) {
+    return false
+  }
+
+  return impostors.every(player => eliminated.has(player.id))
 }
 
 // --------------------------------------------------
 // WORD GUESSING
 // --------------------------------------------------
 
-export function normalizeGuess(
-  value: string
-): string {
+export function normalizeGuess(value: string): string {
   return value
     .normalize('NFC')
     .trim()
-    .replace(/\s+/g, ' ')
-    .toLocaleLowerCase()
+    .replace(/\s+/gu, ' ')
+    .toLocaleLowerCase('fi-FI')
 }
 
-export function guessMatches(
-  guess: string,
-  word: string
-): boolean {
+export function guessMatches(guess: string, word: string): boolean {
   const normalizedGuess = normalizeGuess(guess)
   const normalizedWord = normalizeGuess(word)
 
-  return (
-    normalizedGuess.length > 0 &&
-    normalizedGuess === normalizedWord
-  )
+  return normalizedGuess.length > 0 && normalizedGuess === normalizedWord
 }
 
-export function checkGuess(
-  guess: string,
-  word: string
-): GuessResult {
+export function checkGuess(guess: string, word: string): GuessResult {
   if (!guess.trim()) return 'empty'
 
-  return guessMatches(guess, word)
-    ? 'correct'
-    : 'incorrect'
+  return guessMatches(guess, word) ? 'correct' : 'incorrect'
 }
 
 // --------------------------------------------------
 // GAME STATISTICS
 // --------------------------------------------------
 
-export function getGameStatistics(
-  players: readonly Player[]
-) {
-  const impostors = players.filter(
-    player => player.impostor
-  ).length
+export function getGameStatistics(players: readonly Player[]) {
+  const impostors = players.filter(player => player.impostor).length
 
   return {
     totalPlayers: players.length,
@@ -1089,9 +1056,7 @@ export function getGameStatistics(
     crewmates: players.length - impostors,
     impostorPercentage:
       players.length > 0
-        ? Math.round(
-            (impostors / players.length) * 100
-          )
+        ? Math.round((impostors / players.length) * 100)
         : 0
   }
 }
@@ -1106,10 +1071,20 @@ export function validateWordDatabase(): boolean {
 
   for (const word of WORDS) {
     if (
-      !word.id ||
-      !word.fi.trim() ||
-      !word.en.trim() ||
-      ids.has(word.id)
+      !word ||
+      typeof word.id !== 'string' ||
+      !/^[a-z]+-\d+$/.test(word.id) ||
+      ids.has(word.id) ||
+      !VALID_CATEGORIES.has(word.category) ||
+      !VALID_DIFFICULTIES.has(word.difficulty) ||
+      typeof word.fi !== 'string' ||
+      typeof word.en !== 'string' ||
+      word.fi.length === 0 ||
+      word.en.length === 0 ||
+      word.fi !== word.fi.normalize('NFC').trim() ||
+      word.en !== word.en.normalize('NFC').trim() ||
+      /\s{2,}/u.test(word.fi) ||
+      /\s{2,}/u.test(word.en)
     ) {
       return false
     }
@@ -1122,14 +1097,23 @@ export function validateWordDatabase(): boolean {
       normalizeGuess(word.en)
     ].join('|')
 
-    if (translations.has(translationKey)) {
-      return false
-    }
-
+    if (translations.has(translationKey)) return false
     translations.add(translationKey)
   }
 
-  return true
+  for (const category of VALID_CATEGORIES) {
+    const categoryWords = WORDS_BY_CATEGORY[category]
+
+    if (
+      !Array.isArray(categoryWords) ||
+      categoryWords.some(word => word.category !== category) ||
+      categoryWords.length !== WORDS.filter(word => word.category === category).length
+    ) {
+      return false
+    }
+  }
+
+  return WORD_COUNT === WORDS.length
 }
 
 // --------------------------------------------------
